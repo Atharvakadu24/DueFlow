@@ -22,6 +22,12 @@ export {
   computeQuantilePaise,
   runCashFlowForecast,
 } from "./forecast";
+export {
+  DEFAULT_CHASE_PAYMENT_DAYS,
+  DEFAULT_CHASE_SUCCESS_PROBABILITY,
+  MAX_CHASE_CANDIDATES,
+  prioritiseInvoiceChases,
+} from "./prioritise";
 export { DeterministicRng, deriveSimulationRng, hashSeed, normalCdf } from "./random";
 export {
   DEFAULT_RECENCY_HALF_LIFE_DAYS,
@@ -35,12 +41,17 @@ export {
   type BlendedSurvivalCurve,
   type CashFlowForecastInput,
   type CashFlowForecastResult,
+  type ChaseCandidateInput,
+  type ChasePrioritisationInput,
+  type ChasePrioritisationOptions,
+  type ChasePrioritisationResult,
   type DelayIntervalResult,
   type ForecastSimulationOptions,
   type InvoiceObservationInput,
   type IsoDateString,
   type OpenInvoiceInput,
   type PaymentEventInput,
+  type RankedChaseInvoice,
   type ScheduledCashFlowInput,
   type SurvivalCurve,
   type SurvivalEstimationOptions,

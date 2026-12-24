@@ -143,3 +143,39 @@ export interface CashFlowForecastResult {
    */
   readonly sampledPaymentDayOffsetsByInvoice: ReadonlyMap<string, Int16Array>;
 }
+
+export interface ChaseCandidateInput {
+  readonly invoiceId: string;
+  readonly outstandingPaise: number;
+}
+
+export interface ChasePrioritisationOptions {
+  /** Probability in [0, 1] that a chase succeeds. Defaults to 0.5 (tuning assumption). */
+  readonly chaseSuccessProbability?: number;
+  /** Days after asOfDate when a successful chase settles (>= 1). Defaults to 7 (tuning assumption). */
+  readonly chasePaymentDays?: number;
+  /** Maximum number of invoices to select in greedy order (>= 0). Defaults to all considered candidates. */
+  readonly maxSelections?: number;
+}
+
+export interface ChasePrioritisationInput {
+  readonly forecast: CashFlowForecastResult;
+  readonly candidates: readonly ChaseCandidateInput[];
+  readonly options?: ChasePrioritisationOptions;
+}
+
+export interface RankedChaseInvoice {
+  readonly rank: number;
+  readonly invoiceId: string;
+  readonly outstandingPaise: number;
+  readonly marginalShortfallReductionPaise: number;
+  readonly expectedShortfallAfterPaise: number;
+}
+
+export interface ChasePrioritisationResult {
+  readonly baselineExpectedShortfallPaise: number;
+  readonly selectedInvoices: readonly RankedChaseInvoice[];
+  readonly chaseSuccessProbability: number;
+  readonly chasePaymentDays: number;
+  readonly candidatesConsidered: number;
+}
