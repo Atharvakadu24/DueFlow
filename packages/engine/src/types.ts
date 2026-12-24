@@ -72,3 +72,74 @@ export interface DelayIntervalResult {
   readonly delayDays: number | null;
   readonly conditionalSurvivalProbability: number | null;
 }
+
+export interface OpenInvoiceInput {
+  readonly invoiceId: string;
+  readonly customerId: string;
+  readonly dueDate: IsoDateString;
+  readonly outstandingPaise: number;
+  readonly survivalCurve: SurvivalCurve;
+  readonly issueDate?: IsoDateString;
+}
+
+export interface ScheduledCashFlowInput {
+  readonly id: string;
+  readonly date: IsoDateString;
+  readonly amountPaise: number;
+}
+
+export interface ForecastSimulationOptions {
+  /** Safe integer seed for deterministic simulation streams. */
+  readonly seed: number;
+  /** Forecast horizon in days (1..84). Defaults to 56 (8 weeks). */
+  readonly horizonDays?: number;
+  /** Number of Monte Carlo runs (>= 1). Defaults to 5000 (tuning assumption). */
+  readonly simulations?: number;
+  /** Customer-level correlation rho in [0, 1]. Defaults to 0.5 (tuning assumption). */
+  readonly rho?: number;
+}
+
+export interface CashFlowForecastInput {
+  readonly asOfDate: IsoDateString;
+  readonly openingCashPaise: number;
+  readonly cashBufferPaise: number;
+  readonly openInvoices: readonly OpenInvoiceInput[];
+  readonly expectedInflows?: readonly ScheduledCashFlowInput[];
+  readonly expectedOutflows?: readonly ScheduledCashFlowInput[];
+  readonly options: ForecastSimulationOptions;
+}
+
+export interface WeeklyForecastPoint {
+  readonly week: number;
+  readonly date: IsoDateString;
+  readonly dayIndex: number;
+  readonly p10BalancePaise: number;
+  readonly p50BalancePaise: number;
+  readonly p90BalancePaise: number;
+  readonly breachProbability: number;
+}
+
+export interface CashFlowForecastResult {
+  readonly asOfDate: IsoDateString;
+  readonly horizonDays: number;
+  readonly simulations: number;
+  readonly rho: number;
+  readonly seed: number;
+  readonly openingCashPaise: number;
+  readonly cashBufferPaise: number;
+  readonly weeklyForecast: readonly WeeklyForecastPoint[];
+  readonly horizonBreachProbability: number;
+  readonly expectedShortfallPaise: number;
+  /**
+   * Daily closing balance paths: one Float64Array of length horizonDays per simulation.
+   * Stored in Float64Array to preserve exact safe integers up to 2^53 - 1 (~3.36 MB for 5000 x 84).
+   */
+  readonly dailyBalancePaths: readonly Float64Array[];
+  /** Lowest daily closing balance recorded across days 1..horizonDays for each simulation. */
+  readonly lowestBalanceBySimulation: Float64Array;
+  /**
+   * Per-invoice sampled payment day offset (1..horizonDays, or -1 if unpaid) indexed by simulation,
+   * keyed by invoiceId for downstream what-if / chase-ranking reuse without re-simulating.
+   */
+  readonly sampledPaymentDayOffsetsByInvoice: ReadonlyMap<string, Int16Array>;
+}
