@@ -1,13 +1,29 @@
 # Dueflow
 
-Cash-flow forecasting, payment behaviour modelling, and invoice prioritisation for small manufacturers and distributors.
+Probabilistic cash-flow forecasting, payment behaviour modelling, and invoice chase prioritisation for small manufacturers and distributors.
 
-## Implemented Capabilities (Phase 1)
+## Implemented Capabilities
 
-- pnpm workspace monorepo with Node.js 24 and strict TypeScript
-- Next.js App Router web application (`apps/web`) with Tailwind CSS and shadcn/ui configuration
-- Pure TypeScript engine package (`packages/engine`) with Vitest unit testing
-- ESLint, Prettier, and GitHub Actions CI (`lint`, `format:check`, `typecheck`, `test`, `build`)
+- **Monorepo Foundation**: pnpm workspaces, Node.js 24, strict TypeScript, ESLint, Prettier, and GitHub Actions CI.
+- **Web Application (`apps/web`)**: Next.js App Router baseline with Tailwind CSS and shadcn/ui configuration.
+- **Synthetic Ledger Generator (`packages/synth`)**: Deterministic, right-censored B2B customer, invoice, receipt, and allocation generator with invariant validation.
+- **Financial Engine (`packages/engine`)**:
+  - Recency-weighted Kaplan–Meier payment survival estimator and customer/business shrinkage blending.
+  - Correlated Monte Carlo daily cash-flow forecasting (P10/P50/P90, buffer breach probability, expected shortfall).
+  - Greedy invoice chase prioritisation by marginal expected-shortfall reduction.
+
+## Repository Structure
+
+```text
+apps/web/          Next.js App Router application (@dueflow/web)
+packages/engine/   Pure TypeScript forecasting & prioritisation engine (@dueflow/engine)
+packages/synth/    Deterministic synthetic financial ledger generator (@dueflow/synth)
+docs/              Technical documentation
+supabase/          Reserved for database schema and migrations (later phase)
+e2e/               Reserved for end-to-end tests (later phase)
+```
+
+See [Architecture Overview](docs/architecture/overview.md) and [AGENTS.md](AGENTS.md) for package boundaries and engineering rules.
 
 ## Tech Stack
 
