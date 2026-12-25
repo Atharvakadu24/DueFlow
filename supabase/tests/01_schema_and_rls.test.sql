@@ -320,18 +320,26 @@ select throws_ok(
   'accounts role cannot spoof actor_user_id in audit_log'
 );
 
--- Owner cannot update or delete audit_log (0 rows affected / append-only)
+-- Owner cannot update or delete audit_log (no UPDATE/DELETE grant; append-only)
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 
-with updated as (
-  update public.audit_log set action = 'tampered' returning id
-)
-select is((select count(*)::int from updated), 0, 'owner cannot update audit_log');
+select throws_ok(
+  $$
+    update public.audit_log set action = 'tampered'
+  $$,
+  '42501',
+  null,
+  'owner cannot update audit_log'
+);
 
-with deleted as (
-  delete from public.audit_log returning id
-)
-select is((select count(*)::int from deleted), 0, 'owner cannot delete audit_log');
+select throws_ok(
+  $$
+    delete from public.audit_log
+  $$,
+  '42501',
+  null,
+  'owner cannot delete audit_log'
+);
 
 -- Authenticated create_organisation succeeds, creates owner membership, and rejects duplicate slug
 select lives_ok(

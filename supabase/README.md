@@ -9,6 +9,7 @@ Forward-only PostgreSQL migrations and pgTAP tests for Dueflow's multi-tenant sc
 - `migrations/202612250002_integrity_and_views.sql`: Over-allocation/adjustment triggers, last-owner protection, and `security_invoker` `invoice_balances` view.
 - `migrations/202612250003_rls_policies.sql`: Role helpers (`current_user_org_role`, `is_org_member`) and RLS policies for all 18 tables.
 - `migrations/202612250004_audit_hardening.sql`: Invoice/payment update integrity triggers, `FOR UPDATE` last-owner locking, atomic `create_organisation` RPC, invitation constraints, and restricted `audit_log` inserts.
+- `migrations/202612250005_table_grants.sql`: Least-privilege SQL table and view grants for `authenticated` aligned with RLS policies.
 - `tests/01_schema_and_rls.test.sql`: pgTAP tests for schema, composite FKs, allocations, updates, last-owner protection, onboarding RPC, and RLS.
 
 ## Onboarding RPC
