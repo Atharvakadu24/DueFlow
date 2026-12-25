@@ -1,0 +1,107 @@
+name: Supabase Database Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_dev_test:
+        description: 'Type "RUN_DEV_TESTS" to execute transactional pgTAP tests against Dueflow-Dev'
+        required: true
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-db-tests-dev
+  cancel-in-progress: false
+
+jobs:
+  pgtap:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate target project, branch, and confirmation
+        shell: bash
+        env:
+          CONFIRM_RUN: ${{ inputs.confirm_dev_test }}
+          CONFIGURED_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          EXPECTED_PROJECT_REF="yceddvravxaehewvcxft"
+          TARGET_PROJECT_REF="${CONFIGURED_PROJECT_REF:-$EXPECTED_PROJECT_REF}"
+
+          if [ "$TARGET_PROJECT_REF" != "$EXPECTED_PROJECT_REF" ]; then
+            echo "::error::Refusing to run against unexpected project ref: $TARGET_PROJECT_REF"
+            exit 1
+          fi
+
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Database tests are only permitted from refs/heads/main (got $GITHUB_REF)."
+            exit 1
+          fi
+
+          if [ "$CONFIRM_RUN" != "RUN_DEV_TESTS" ]; then
+            echo "::error::Confirmation input must be exactly RUN_DEV_TESTS."
+            exit 1
+          fi
+
+          echo "TARGET_PROJECT_REF=$TARGET_PROJECT_REF" >> "$GITHUB_ENV"
+
+      - name: Verify required secrets
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Missing SUPABASE_DB_URL secret (Session Pooler URI, port 5432)."
+            exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            "postgres://postgres.${TARGET_PROJECT_REF}:"* | "postgresql://postgres.${TARGET_PROJECT_REF}:"*) ;;
+            *)
+              echo "::error::SUPABASE_DB_URL must use the expected project-specific pooler username."
+              exit 1
+              ;;
+          esac
+          case "$SUPABASE_DB_URL" in
+            *@*.pooler.supabase.com:5432/postgres) ;;
+            *)
+              echo "::error::SUPABASE_DB_URL must use a .pooler.supabase.com host, port 5432, and database postgres."
+              exit 1
+              ;;
+          esac
+
+      - name: Setup — verify psql and pgTAP extension
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql --version
+          PGTAP_INSTALLED="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select count(*) from pg_extension where extname = 'pgtap';")"
+          if [ "$PGTAP_INSTALLED" != "1" ]; then
+            echo "::error::pgTAP extension is not enabled on the target database. Enable pgtap in Supabase Dashboard -> Database -> Extensions."
+            exit 1
+          fi
+
+      - name: Execute — run pgTAP assertions inside transaction rollback
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGOPTIONS: "-c search_path=public,extensions"
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/01_schema_and_rls.test.sql
+
+      - name: Cleanup check — verify no synthetic test records persisted
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          LEFTOVER_ORGS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select count(*) from public.organisations where slug in ('org-alpha', 'org-beta', 'gamma-works');")"
+          if [ "$LEFTOVER_ORGS" != "0" ]; then
+            echo "::error::Unexpected synthetic test organisations remained after rollback ($LEFTOVER_ORGS)."
+            exit 1
+          fi
+          echo "Verified 0 synthetic test records persisted."

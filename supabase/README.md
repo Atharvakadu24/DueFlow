@@ -29,9 +29,15 @@ Migrations are applied to the development Supabase Cloud project (`yceddvravxaeh
   - `dry-run` (default): Links the remote project, lists remote migration status (`supabase migration list --remote="$SUPABASE_DB_URL"`), and previews migrations (`supabase db push --dry-run --remote="$SUPABASE_DB_URL"`).
   - `apply`: Restricted to `main` with `confirm_apply = APPLY`; runs `supabase db push --yes --remote="$SUPABASE_DB_URL"`.
 
-## Running Local pgTAP Tests
+## Running pgTAP Database Tests
 
-If running against a local Supabase CLI / PostgreSQL instance with Docker and pgTAP enabled:
+`tests/01_schema_and_rls.test.sql` runs inside a `begin; ... rollback;` transaction using synthetic test records only.
+
+- **Via GitHub Actions (recommended on Windows without Docker)**:
+  - Enable the `pgtap` extension in Supabase Dashboard → **Database → Extensions**.
+  - Run the manual `.github/workflows/supabase-db-tests.yml` workflow (`workflow_dispatch` on `main`, `confirm_dev_test = RUN_DEV_TESTS`), which executes `psql` over `SUPABASE_DB_URL` (Session Pooler, IPv4, port 5432) with no database reset.
+
+- **Via local Supabase CLI (requires Docker)**:
 
 ```bash
 supabase start
