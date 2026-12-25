@@ -1,0 +1,39 @@
+# Supabase Database Foundation
+
+Forward-only PostgreSQL migrations and pgTAP tests for Dueflow's multi-tenant schema.
+
+## Structure
+
+- `config.toml`: Supabase CLI v3 project configuration (`project_id = "dueflow"`, PostgreSQL 17).
+- `migrations/202612250001_core_schema.sql`: Core 18-table schema, integer-paise checks, composite FKs, indexes, and optimistic concurrency triggers.
+- `migrations/202612250002_integrity_and_views.sql`: Over-allocation/adjustment triggers, last-owner protection, and `security_invoker` `invoice_balances` view.
+- `migrations/202612250003_rls_policies.sql`: Role helpers (`current_user_org_role`, `is_org_member`) and RLS policies for all 18 tables.
+- `migrations/202612250004_audit_hardening.sql`: Invoice/payment update integrity triggers, `FOR UPDATE` last-owner locking, atomic `create_organisation` RPC, invitation constraints, and restricted `audit_log` inserts.
+- `tests/01_schema_and_rls.test.sql`: pgTAP tests for schema, composite FKs, allocations, updates, last-owner protection, onboarding RPC, and RLS.
+
+## Onboarding RPC
+
+Authenticated users create new organisations via `public.create_organisation(p_name text, p_slug text)`, which atomically inserts the `organisations` row and the caller's `'owner'` `memberships` row using `auth.uid()`.
+
+## Supabase Cloud Migrations (GitHub Actions)
+
+Migrations are applied to the development Supabase Cloud project (`yceddvravxaehewvcxft`) via the manual `.github/workflows/supabase-migrations.yml` workflow (`workflow_dispatch` only — never automatic on push):
+
+- **Required GitHub Secrets**:
+  - `SUPABASE_ACCESS_TOKEN`: Personal/CI access token for `supabase link`.
+  - `SUPABASE_DB_PASSWORD`: Database password for the target Supabase project.
+- **Optional Repository Variable**:
+  - `SUPABASE_PROJECT_REF`: Defaults to `yceddvravxaehewvcxft` and is verified against that exact project ref before any remote CLI command runs.
+- **Operations**:
+  - `dry-run` (default): Links the remote project, lists remote migration status, and runs `supabase db push --dry-run --remote`.
+  - `apply`: Requires typing `APPLY` in `confirm_apply` and runs `supabase db push --remote --yes`.
+
+## Running Local pgTAP Tests
+
+If running against a local Supabase CLI / PostgreSQL instance with Docker and pgTAP enabled:
+
+```bash
+supabase start
+supabase db reset
+supabase test db
+```

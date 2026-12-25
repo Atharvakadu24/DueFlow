@@ -1,0 +1,11 @@
+# Supabase CLI v3 project configuration for Dueflow.
+# Local Docker commands are not required when targeting Supabase Cloud via --remote.
+
+project_id = "dueflow"
+
+[db]
+major_version = 17
+
+[db.migrations]
+enabled = true
+schema_paths = []
