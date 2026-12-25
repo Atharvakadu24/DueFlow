@@ -21,12 +21,13 @@ Migrations are applied to the development Supabase Cloud project (`yceddvravxaeh
 
 - **Required GitHub Secrets**:
   - `SUPABASE_ACCESS_TOKEN`: Personal/CI access token for `supabase link`.
-  - `SUPABASE_DB_PASSWORD`: Database password for the target Supabase project.
+  - `SUPABASE_DB_PASSWORD`: Database password for `supabase link`.
+  - `SUPABASE_DB_URL`: Supabase **Shared Pooler (Session mode, IPv4, port 5432)** PostgreSQL connection URI (`postgresql://postgres.yceddvravxaehewvcxft:<url-encoded-password>@<region>.pooler.supabase.com:5432/postgres`). Used because GitHub-hosted runners are IPv4-only while direct Supabase DB hosts default to IPv6.
 - **Optional Repository Variable**:
   - `SUPABASE_PROJECT_REF`: Defaults to `yceddvravxaehewvcxft` and is verified against that exact project ref before any remote CLI command runs.
 - **Operations**:
-  - `dry-run` (default): Links the remote project, lists remote migration status, and runs `supabase db push --dry-run --remote`.
-  - `apply`: Requires typing `APPLY` in `confirm_apply` and runs `supabase db push --remote --yes`.
+  - `dry-run` (default): Links the remote project, lists remote migration status (`supabase migration list --remote="$SUPABASE_DB_URL"`), and previews migrations (`supabase db push --dry-run --remote="$SUPABASE_DB_URL"`).
+  - `apply`: Restricted to `main` with `confirm_apply = APPLY`; runs `supabase db push --yes --remote="$SUPABASE_DB_URL"`.
 
 ## Running Local pgTAP Tests
 
