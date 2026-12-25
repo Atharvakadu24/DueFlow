@@ -67,9 +67,15 @@ jobs:
               ;;
           esac
           case "$SUPABASE_DB_URL" in
-            *@*.pooler.supabase.com:5432/postgres) ;;
+            *@*@*)
+              echo "::error::SUPABASE_DB_URL contains an unencoded '@' in credentials. URL-encode '@' as %40."
+              exit 1
+              ;;
+          esac
+          case "$SUPABASE_DB_URL" in
+            *@aws-1-eu-west-1.pooler.supabase.com:5432/postgres) ;;
             *)
-              echo "::error::SUPABASE_DB_URL must use a .pooler.supabase.com host, port 5432, and database postgres."
+              echo "::error::SUPABASE_DB_URL must use host aws-1-eu-west-1.pooler.supabase.com, port 5432, and database postgres."
               exit 1
               ;;
           esac
