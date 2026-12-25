@@ -53,13 +53,13 @@ values
 
 insert into public.invoices (id, org_id, customer_id, invoice_number, issue_date, due_date, amount_paise)
 values
-  ('i1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-A1', '2026-01-10', '2026-02-09', 10000),
-  ('i2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-A2', '2026-01-05', '2026-02-04', 10000);
+  ('d1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-A1', '2026-01-10', '2026-02-09', 10000),
+  ('d2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-A2', '2026-01-05', '2026-02-04', 10000);
 
 insert into public.payments (id, org_id, customer_id, payment_date, amount_paise)
 values
-  ('p1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', '2026-01-20', 6000),
-  ('p2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2222222-2222-2222-2222-222222222222', '2026-01-20', 5000);
+  ('e1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', '2026-01-20', 6000),
+  ('e2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2222222-2222-2222-2222-222222222222', '2026-01-20', 5000);
 
 -- 2. Composite FK rejects cross-organisation customer reference
 select throws_ok(
@@ -76,7 +76,7 @@ select throws_ok(
 select throws_ok(
   $$
     insert into public.payment_allocations (org_id, payment_id, invoice_id, amount_paise)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'p2222222-2222-2222-2222-222222222222', 'i1111111-1111-1111-1111-111111111111', 1000)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'e2222222-2222-2222-2222-222222222222', 'd1111111-1111-1111-1111-111111111111', 1000)
   $$,
   null,
   null,
@@ -85,13 +85,13 @@ select throws_ok(
 
 -- 4. Valid partial allocation & adjustment, plus derived balance view
 insert into public.payment_allocations (org_id, payment_id, invoice_id, amount_paise)
-values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'p1111111-1111-1111-1111-111111111111', 'i1111111-1111-1111-1111-111111111111', 4000);
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'e1111111-1111-1111-1111-111111111111', 'd1111111-1111-1111-1111-111111111111', 4000);
 
 insert into public.adjustments (org_id, invoice_id, kind, amount_paise, effective_date, reason, created_by)
-values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'i1111111-1111-1111-1111-111111111111', 'discount', 1000, '2026-01-21', 'Early discount', '11111111-1111-1111-1111-111111111111');
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'd1111111-1111-1111-1111-111111111111', 'discount', 1000, '2026-01-21', 'Early discount', '11111111-1111-1111-1111-111111111111');
 
 select is(
-  (select outstanding_paise from public.invoice_balances where invoice_id = 'i1111111-1111-1111-1111-111111111111'),
+  (select outstanding_paise from public.invoice_balances where invoice_id = 'd1111111-1111-1111-1111-111111111111'),
   5000::bigint,
   'invoice_balances derives exact remaining balance after allocation and adjustment'
 );
@@ -100,7 +100,7 @@ select is(
 select throws_ok(
   $$
     insert into public.payment_allocations (org_id, payment_id, invoice_id, amount_paise)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'p1111111-1111-1111-1111-111111111111', 'i2222222-2222-2222-2222-222222222222', 3000)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'e1111111-1111-1111-1111-111111111111', 'd2222222-2222-2222-2222-222222222222', 3000)
   $$,
   null,
   null,
@@ -112,7 +112,7 @@ select throws_ok(
   $$
     update public.invoices
        set amount_paise = 4500
-     where id = 'i1111111-1111-1111-1111-111111111111'
+     where id = 'd1111111-1111-1111-1111-111111111111'
   $$,
   null,
   null,
@@ -123,7 +123,7 @@ select throws_ok(
   $$
     update public.invoices
        set customer_id = 'c2222222-2222-2222-2222-222222222222'
-     where id = 'i1111111-1111-1111-1111-111111111111'
+     where id = 'd1111111-1111-1111-1111-111111111111'
   $$,
   null,
   null,
@@ -134,7 +134,7 @@ select throws_ok(
   $$
     update public.invoices
        set issue_date = '2026-01-25'
-     where id = 'i1111111-1111-1111-1111-111111111111'
+     where id = 'd1111111-1111-1111-1111-111111111111'
   $$,
   null,
   null,
@@ -146,7 +146,7 @@ select throws_ok(
   $$
     update public.payments
        set amount_paise = 3500
-     where id = 'p1111111-1111-1111-1111-111111111111'
+     where id = 'e1111111-1111-1111-1111-111111111111'
   $$,
   null,
   null,
@@ -157,7 +157,7 @@ select throws_ok(
   $$
     update public.payments
        set customer_id = 'c2222222-2222-2222-2222-222222222222'
-     where id = 'p1111111-1111-1111-1111-111111111111'
+     where id = 'e1111111-1111-1111-1111-111111111111'
   $$,
   null,
   null,
@@ -168,7 +168,7 @@ select throws_ok(
   $$
     update public.payments
        set payment_date = '2026-01-05'
-     where id = 'p1111111-1111-1111-1111-111111111111'
+     where id = 'e1111111-1111-1111-1111-111111111111'
   $$,
   null,
   null,
@@ -263,7 +263,7 @@ select is(
 );
 
 select is(
-  (select outstanding_paise from public.invoice_balances where invoice_id = 'i1111111-1111-1111-1111-111111111111'),
+  (select outstanding_paise from public.invoice_balances where invoice_id = 'd1111111-1111-1111-1111-111111111111'),
   5000::bigint,
   'viewer can read derived balances via security_invoker invoice_balances view'
 );
