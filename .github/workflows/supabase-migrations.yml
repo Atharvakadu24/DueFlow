@@ -127,6 +127,17 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           supabase db push --dry-run --remote="$SUPABASE_DB_URL"
+          echo "::notice::Dry-run only: no migrations were applied to the remote database."
+
+      - name: Verify PostgreSQL client availability
+        if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            echo "::error::psql client is required for post-apply migration verification but was not found on PATH."
+            exit 1
+          fi
+          psql --version
 
       - name: Apply remote migrations
         if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY' && github.ref == 'refs/heads/main'
@@ -136,3 +147,26 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           supabase db push --yes --remote="$SUPABASE_DB_URL"
+
+      - name: Verify applied migrations
+        if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase migration list --remote="$SUPABASE_DB_URL"
+          RECORDED_VERSIONS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select version from supabase_migrations.schema_migrations;")"
+          MISSING=0
+          for file in supabase/migrations/*.sql; do
+            base="$(basename "$file")"
+            version="${base%%_*}"
+            if ! printf '%s\n' "$RECORDED_VERSIONS" | grep -qxF "$version"; then
+              echo "::error::Migration $version ($base) is not recorded in supabase_migrations.schema_migrations."
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Verified all local migrations are recorded in supabase_migrations.schema_migrations."
