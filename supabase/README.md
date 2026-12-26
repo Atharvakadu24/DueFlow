@@ -10,7 +10,10 @@ Forward-only PostgreSQL migrations and pgTAP tests for Dueflow's multi-tenant sc
 - `migrations/202612250003_rls_policies.sql`: Role helpers (`current_user_org_role`, `is_org_member`) and RLS policies for all 18 tables.
 - `migrations/202612250004_audit_hardening.sql`: Invoice/payment update integrity triggers, `FOR UPDATE` last-owner locking, atomic `create_organisation` RPC, invitation constraints, and restricted `audit_log` inserts.
 - `migrations/202612250005_table_grants.sql`: Least-privilege SQL table and view grants for `authenticated` aligned with RLS policies.
+- `migrations/202612260001_import_commit.sql`: Private `imports` Storage bucket and org-scoped policies, `organisations.data_version`, `payment_allocations.is_estimated`, `bills.external_ref`, `import_batches` extensions, and atomic `public.commit_import_batch` RPC.
+- `migrations/202612260002_import_hardening.sql`: `import_batches.file_size_bytes`, `customers.import_batch_id` provenance, expanded CSV/XLSX Storage MIME types, atomic `public.stage_import_preview` RPC, and hardened `commit_import_batch` (explicit-invoice checks, payment ref deduplication, and strict idempotency).
 - `tests/01_schema_and_rls.test.sql`: pgTAP tests for schema, composite FKs, allocations, updates, last-owner protection, onboarding RPC, and RLS.
+- `tests/02_import_commit.test.sql`: pgTAP tests for `commit_import_batch` role checks, manual-edit protection, `data_version` increments, idempotency, estimated FIFO allocations, and atomic rollback.
 
 ## Onboarding RPC
 

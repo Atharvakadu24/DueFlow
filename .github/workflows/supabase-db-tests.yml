@@ -108,7 +108,7 @@ jobs:
               exists(select 1 from supabase_migrations.schema_migrations where version = '202612250005') as migration_202612250005_recorded;
           "
 
-      - name: Execute — run pgTAP assertions inside transaction rollback
+      - name: Execute — 01_schema_and_rls.test.sql (pgTAP)
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -116,12 +116,20 @@ jobs:
         run: |
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/01_schema_and_rls.test.sql
 
+      - name: Execute — 02_import_commit.test.sql (pgTAP)
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGOPTIONS: "-c search_path=public,extensions"
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/02_import_commit.test.sql
+
       - name: Cleanup check — verify no synthetic test records persisted
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          LEFTOVER_ORGS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select count(*) from public.organisations where slug in ('org-alpha', 'org-beta', 'gamma-works');")"
+          LEFTOVER_ORGS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select count(*) from public.organisations where slug in ('org-alpha', 'org-beta', 'gamma-works', 'import-org', 'other-org');")"
           if [ "$LEFTOVER_ORGS" != "0" ]; then
             echo "::error::Unexpected synthetic test organisations remained after rollback ($LEFTOVER_ORGS)."
             exit 1
