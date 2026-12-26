@@ -92,6 +92,22 @@ jobs:
             exit 1
           fi
 
+      - name: Diagnostics — check authenticated privileges and migration 202612250005
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "
+            select
+              exists(select 1 from pg_roles where rolname = 'authenticated') as authenticated_role_exists,
+              has_schema_privilege('authenticated', 'public', 'USAGE') as has_public_usage,
+              has_table_privilege('authenticated', 'public.invoices', 'SELECT') as invoices_select,
+              has_table_privilege('authenticated', 'public.invoices', 'INSERT') as invoices_insert,
+              has_table_privilege('authenticated', 'public.invoices', 'UPDATE') as invoices_update,
+              has_table_privilege('authenticated', 'public.invoice_balances', 'SELECT') as invoice_balances_select,
+              exists(select 1 from supabase_migrations.schema_migrations where version = '202612250005') as migration_202612250005_recorded;
+          "
+
       - name: Execute — run pgTAP assertions inside transaction rollback
         shell: bash
         env:
