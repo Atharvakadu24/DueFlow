@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { signOutAction, switchOrganisationAction } from "@/app/actions/auth";
+import { RunwayDashboard } from "@/components/forecast/runway-dashboard";
 import { hasMinimumRole, requireOrgContext } from "@/lib/auth/org-context";
+import { loadAndRunOrgForecastWithClient } from "@/lib/forecast/service";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +11,15 @@ export default async function DashboardPage() {
   const { user, activeOrg, memberships } = await requireOrgContext();
   const canWriteAccounting = hasMinimumRole(activeOrg.role, "accounts");
   const isOwner = hasMinimumRole(activeOrg.role, "owner");
+
+  const supabase = await createSupabaseServerClient();
+  const forecastOutcome = await loadAndRunOrgForecastWithClient({
+    supabase,
+    orgId: activeOrg.orgId,
+    userId: user.id,
+    role: activeOrg.role,
+    cashBufferPaise: activeOrg.cashBufferPaise,
+  });
 
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-6 py-12">
@@ -27,6 +39,12 @@ export default async function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/chase"
+            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+          >
+            Chase Queue
+          </Link>
           <Link
             href="/imports"
             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
@@ -77,6 +95,8 @@ export default async function DashboardPage() {
           </form>
         </section>
       ) : null}
+
+      <RunwayDashboard initialOutcome={forecastOutcome} canWriteAccounting={canWriteAccounting} />
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-neutral-200 bg-white p-6">
