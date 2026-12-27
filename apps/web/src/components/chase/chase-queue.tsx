@@ -360,12 +360,12 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
               className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-semibold text-white">
                       #{item.rank}
                     </span>
-                    <h3 className="text-base font-semibold text-neutral-900">
+                    <h3 className="break-words text-base font-semibold text-neutral-900">
                       {item.customerName}
                     </h3>
                     <span className="font-mono text-xs text-neutral-600">{item.invoiceNumber}</span>

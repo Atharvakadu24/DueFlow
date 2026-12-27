@@ -1,1 +1,31 @@
 @import "tailwindcss";
+
+@keyframes dueflow-draw {
+  from {
+    stroke-dashoffset: 1000;
+    opacity: 0.15;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+}
+
+.dueflow-path-animate {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 0;
+  animation: dueflow-draw 2.2s ease-out infinite alternate;
+}
+
+.dueflow-path-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dueflow-path-animate {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
