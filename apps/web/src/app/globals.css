@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @keyframes dueflow-draw {
   from {
@@ -21,11 +22,30 @@
   animation-play-state: paused;
 }
 
+@keyframes dueflow-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dueflow-enter {
+  animation: dueflow-fade-up 180ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .dueflow-path-animate {
+  .dueflow-path-animate,
+  .dueflow-enter {
     animation: none;
     stroke-dasharray: none;
     stroke-dashoffset: 0;
+    transform: none;
+  }
+  .dueflow-path-animate {
     opacity: 0.35;
   }
 }

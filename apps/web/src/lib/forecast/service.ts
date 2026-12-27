@@ -3,6 +3,8 @@ import {
   DEFAULT_RHO,
   DEFAULT_SIMULATIONS,
   ENGINE_VERSION,
+  diffCalendarDays,
+  prioritiseInvoiceChases,
   runCashFlowForecast,
   type WeeklyForecastPoint,
 } from "@dueflow/engine";
@@ -17,6 +19,16 @@ import {
   type DbInvoiceBalanceRow,
   type DbPaymentAllocationRow,
 } from "./input-builder";
+
+export interface TopChaseSummary {
+  readonly invoiceId: string;
+  readonly invoiceNumber: string;
+  readonly customerName: string;
+  readonly dueDate: string;
+  readonly daysOverdue: number;
+  readonly outstandingPaise: number;
+  readonly marginalShortfallReductionPaise: number;
+}
 
 export interface ForecastViewModel {
   readonly runId: string | null;
@@ -43,6 +55,7 @@ export interface ForecastViewModel {
   readonly openReceivablesPaise: number;
   readonly openPayablesPaise: number;
   readonly weeklyForecast: readonly WeeklyForecastPoint[];
+  readonly topChaseInvoices: readonly TopChaseSummary[];
   readonly warnings: readonly string[];
   readonly createdAt: string;
 }
@@ -246,6 +259,9 @@ export async function loadAndRunOrgForecastWithClient(params: {
     const weeklyForecast = Array.isArray(payload.weeklyForecast)
       ? (payload.weeklyForecast as WeeklyForecastPoint[])
       : [];
+    const topChaseInvoices = Array.isArray(payload.topChaseInvoices)
+      ? (payload.topChaseInvoices as TopChaseSummary[])
+      : [];
     return {
       status: "ready",
       forecast: {
@@ -273,16 +289,72 @@ export async function loadAndRunOrgForecastWithClient(params: {
         openReceivablesPaise: built.openReceivablesPaise,
         openPayablesPaise: built.openPayablesPaise,
         weeklyForecast,
+        topChaseInvoices,
         warnings: built.warnings,
         createdAt: String(cachedRun.created_at),
       },
     };
   }
 
-  // Run pure engine simulation.
+  // Run pure engine simulation once and reuse its paths for top-3 chase recommendations.
   const simResult = runCashFlowForecast(built.forecastInput);
+  let topChaseInvoices: TopChaseSummary[] = [];
+
+  if (built.forecastInput.openInvoices.length > 0) {
+    const chaseRes = prioritiseInvoiceChases({
+      forecast: simResult,
+      candidates: built.forecastInput.openInvoices.map((inv) => ({
+        invoiceId: inv.invoiceId,
+        outstandingPaise: inv.outstandingPaise,
+      })),
+      options: { maxSelections: 3 },
+    });
+
+    if (chaseRes.selectedInvoices.length > 0) {
+      const openMap = new Map(built.forecastInput.openInvoices.map((inv) => [inv.invoiceId, inv]));
+      const selectedIds = chaseRes.selectedInvoices.map((s) => s.invoiceId);
+      const invNumById = new Map<string, string>();
+      const custNameById = new Map<string, string>();
+
+      try {
+        const [invMeta, custMeta] = await Promise.all([
+          params.supabase
+            .from("invoice_balances")
+            .select("invoice_id, invoice_number")
+            .eq("org_id", params.orgId)
+            .in("invoice_id", selectedIds),
+          params.supabase.from("customers").select("id, name").eq("org_id", params.orgId),
+        ]);
+        for (const r of invMeta.data ?? []) {
+          invNumById.set(String(r.invoice_id), String(r.invoice_number));
+        }
+        for (const c of custMeta.data ?? []) {
+          custNameById.set(String(c.id), String(c.name));
+        }
+      } catch {
+        // Fallback cleanly to identifiers if metadata lookup fails.
+      }
+
+      topChaseInvoices = chaseRes.selectedInvoices.map((sel) => {
+        const inv = openMap.get(sel.invoiceId);
+        const dueDate = inv?.dueDate ?? asOfDate;
+        const customerId = inv?.customerId ?? "";
+        return {
+          invoiceId: sel.invoiceId,
+          invoiceNumber: invNumById.get(sel.invoiceId) ?? sel.invoiceId,
+          customerName: custNameById.get(customerId) ?? "Customer",
+          dueDate,
+          daysOverdue: Math.max(0, diffCalendarDays(asOfDate, dueDate)),
+          outstandingPaise: sel.outstandingPaise,
+          marginalShortfallReductionPaise: sel.marginalShortfallReductionPaise,
+        };
+      });
+    }
+  }
+
   const summaryPayload = {
     weeklyForecast: simResult.weeklyForecast,
+    topChaseInvoices,
     warnings: built.warnings,
     openInvoiceCount: built.openInvoiceCount,
     openReceivablesPaise: built.openReceivablesPaise,
@@ -351,6 +423,7 @@ export async function loadAndRunOrgForecastWithClient(params: {
       openReceivablesPaise: built.openReceivablesPaise,
       openPayablesPaise: built.openPayablesPaise,
       weeklyForecast: simResult.weeklyForecast,
+      topChaseInvoices,
       warnings: built.warnings,
       createdAt,
     },

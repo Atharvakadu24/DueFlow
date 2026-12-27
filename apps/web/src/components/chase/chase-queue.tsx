@@ -9,7 +9,7 @@ import {
   runChaseWhatIfAction,
 } from "@/app/actions/chase";
 import type { DraftChannel, DraftTone, GeneratedCollectionDraft } from "@/lib/chase/drafting";
-import type { ChaseWhatIfResult, LoadChaseQueueOutcome } from "@/lib/chase/service";
+import type { ChaseQueueItem, ChaseWhatIfResult, LoadChaseQueueOutcome } from "@/lib/chase/service";
 
 interface ChaseQueueClientProps {
   readonly initialOutcome: LoadChaseQueueOutcome;
@@ -24,6 +24,17 @@ function formatInr(paise: number): string {
   }).format(paise / 100);
 }
 
+function formatHumanDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
 export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQueueClientProps) {
   const [outcome, setOutcome] = useState<LoadChaseQueueOutcome>(initialOutcome);
   const [successPct, setSuccessPct] = useState<number>(
@@ -36,12 +47,15 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(
+    initialOutcome.status === "ready" ? (initialOutcome.queue.items[0]?.invoiceId ?? null) : null,
+  );
   const [whatIfResult, setWhatIfResult] = useState<ChaseWhatIfResult | null>(null);
   const [whatIfBusyId, setWhatIfBusyId] = useState<string | null>(null);
   const [whatIfError, setWhatIfError] = useState<string | null>(null);
 
   const [activeFollowUpId, setActiveFollowUpId] = useState<string | null>(null);
-  const [channel, setChannel] = useState<"email" | "phone" | "whatsapp" | "other">("phone");
+  const [channel, setChannel] = useState<DraftChannel | "other">("phone");
   const [followOutcome, setFollowOutcome] = useState<
     "sent" | "reached" | "no_response" | "disputed" | "promised"
   >("reached");
@@ -71,10 +85,18 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
       chasePaymentDays: Math.min(84, Math.max(1, Math.round(paymentDays))),
     });
     setOutcome(next);
+    if (next.status === "ready" && next.queue.items.length > 0) {
+      setSelectedInvoiceId((prev) =>
+        next.queue.items.some((i) => i.invoiceId === prev)
+          ? prev
+          : (next.queue.items[0]?.invoiceId ?? null),
+      );
+    }
     setIsRefreshing(false);
   }
 
   async function handleWhatIf(invoiceId: string) {
+    setSelectedInvoiceId(invoiceId);
     setWhatIfBusyId(invoiceId);
     setWhatIfError(null);
     const res = await runChaseWhatIfAction({
@@ -165,19 +187,19 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
 
   if (outcome.status !== "ready") {
     return (
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/60 dark:bg-amber-950/30">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-amber-900">
+            <h1 className="text-base font-semibold text-amber-900 dark:text-amber-200">
               {outcome.status === "stale_data" ? "Data updated" : "Chase Queue unavailable"}
-            </h2>
-            <p className="mt-1 text-sm text-amber-800">{outcome.message}</p>
+            </h1>
+            <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">{outcome.message}</p>
           </div>
           <button
             type="button"
             disabled={isRefreshing}
             onClick={() => handleRecalculate()}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-[#2DD4BF] dark:text-[#070B14]"
           >
             {isRefreshing ? "Refreshing..." : "Retry"}
           </button>
@@ -187,66 +209,454 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
   }
 
   const { queue } = outcome;
+  const positiveItems = queue.items.filter((i) => i.marginalShortfallReductionPaise > 0);
+  const zeroBenefitItems = queue.items.filter((i) => i.marginalShortfallReductionPaise <= 0);
+  const selectedItem =
+    queue.items.find((i) => i.invoiceId === selectedInvoiceId) ?? queue.items[0] ?? null;
+
+  const renderInvoiceCard = (item: ChaseQueueItem, isPositive: boolean) => {
+    const isSelected = selectedItem?.invoiceId === item.invoiceId;
+    return (
+      <article
+        key={item.invoiceId}
+        className={`rounded-xl border p-5 shadow-xs transition-colors ${
+          isSelected
+            ? "border-teal-500 bg-white dark:border-[#2DD4BF] dark:bg-[#0E1524]"
+            : "border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0E1524]"
+        }`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                  isPositive
+                    ? "bg-slate-900 text-white dark:bg-[#2DD4BF] dark:text-[#070B14]"
+                    : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-[#8B98AE]"
+                }`}
+              >
+                #{item.rank}
+              </span>
+              <h3 className="break-words text-base font-semibold text-slate-900 dark:text-[#E8EEF7]">
+                {item.customerName}
+              </h3>
+              <span className="font-mono text-xs text-slate-500 dark:text-[#8B98AE]">
+                {item.invoiceNumber}
+              </span>
+              {item.daysOverdue > 0 ? (
+                <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-[#F87171]">
+                  {item.daysOverdue}d overdue
+                </span>
+              ) : (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-[#8B98AE]">
+                  Due in {item.daysUntilDue}d
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-[#8B98AE]">
+              Due {formatHumanDate(item.dueDate)} · Outstanding:{" "}
+              <span className="font-semibold text-slate-900 dark:text-[#E8EEF7]">
+                {formatInr(item.outstandingPaise)}
+              </span>{" "}
+              · Expected effect:{" "}
+              <span
+                className={`font-semibold ${
+                  isPositive
+                    ? "text-teal-700 dark:text-[#2DD4BF]"
+                    : "text-slate-500 dark:text-[#8B98AE]"
+                }`}
+              >
+                {isPositive ? `-${formatInr(item.marginalShortfallReductionPaise)}` : "₹0"}
+              </span>
+            </p>
+
+            <p className="text-xs text-slate-600 dark:text-[#8B98AE]">
+              Confidence:{" "}
+              {item.hasSufficientHistory ? (
+                item.estimatedMedianDaysFromAsOf !== null ? (
+                  <span>
+                    Estimated median ~{item.estimatedMedianDaysFromAsOf}d (
+                    {item.customerPaidInvoiceCount} customer paid)
+                  </span>
+                ) : (
+                  <span>Beyond supported survival horizon</span>
+                )
+              ) : (
+                <span className="font-medium text-amber-700 dark:text-amber-300">
+                  Low payment history ({item.customerPaidInvoiceCount} paid)
+                </span>
+              )}
+            </p>
+
+            <p className="text-xs text-slate-700 dark:text-[#8B98AE]">{item.priorityReason}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedInvoiceId(item.invoiceId)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-[#E8EEF7] dark:hover:bg-slate-800"
+            >
+              Details
+            </button>
+            <button
+              type="button"
+              disabled={whatIfBusyId === item.invoiceId}
+              onClick={() => handleWhatIf(item.invoiceId)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-[#E8EEF7] dark:hover:bg-slate-800"
+            >
+              {whatIfBusyId === item.invoiceId ? "Running..." : "What-If"}
+            </button>
+            {canWriteAccounting ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedInvoiceId(item.invoiceId);
+                    if (activeDraftInvoiceId === item.invoiceId) {
+                      handleDismissDraft();
+                    } else {
+                      setActiveDraftInvoiceId(item.invoiceId);
+                      setGeneratedDraft(null);
+                      setDraftError(null);
+                      setCopiedDraft(false);
+                    }
+                  }}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-[#E8EEF7] dark:hover:bg-slate-800"
+                >
+                  Draft Message
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedInvoiceId(item.invoiceId);
+                    setFollowError(null);
+                    setActiveFollowUpId(
+                      activeFollowUpId === item.invoiceId ? null : item.invoiceId,
+                    );
+                  }}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+                >
+                  Log Follow-up
+                </button>
+              </>
+            ) : null}
+          </div>
+        </div>
+
+        {canWriteAccounting && activeDraftInvoiceId === item.invoiceId ? (
+          <div className="mt-4 space-y-3 rounded-lg border border-teal-200 bg-teal-50/40 p-4 dark:border-[#2DD4BF]/30 dark:bg-[#070B14]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="rounded-md bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-900 dark:bg-[#2DD4BF]/15 dark:text-[#2DD4BF]">
+                DRAFT — MANDATORY HUMAN REVIEW (Never sent automatically)
+              </span>
+              <button
+                type="button"
+                onClick={handleDismissDraft}
+                className="text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-[#8B98AE] dark:hover:text-[#E8EEF7]"
+              >
+                Dismiss
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                  Channel
+                </label>
+                <select
+                  value={draftChannel}
+                  disabled={draftBusy}
+                  onChange={(e) => setDraftChannel(e.target.value as DraftChannel)}
+                  className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                >
+                  <option value="email">Email</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="phone">Phone follow-up script</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                  Tone
+                </label>
+                <select
+                  value={draftTone}
+                  disabled={draftBusy}
+                  onChange={(e) => setDraftTone(e.target.value as DraftTone)}
+                  className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                >
+                  <option value="professional">Professional</option>
+                  <option value="friendly">Friendly</option>
+                  <option value="firm">Firm</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                disabled={draftBusy}
+                onClick={() => handleGenerateDraft(item.invoiceId)}
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+              >
+                {draftBusy ? "Generating..." : "Generate Draft"}
+              </button>
+            </div>
+
+            {draftError ? (
+              <p className="text-xs text-red-700 dark:text-[#F87171]">{draftError}</p>
+            ) : null}
+
+            {generatedDraft ? (
+              <div className="space-y-2">
+                {generatedDraft.fallbackReason ? (
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    {generatedDraft.fallbackReason}
+                  </p>
+                ) : null}
+
+                {generatedDraft.channel === "email" ? (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                      Subject (editable draft)
+                    </label>
+                    <input
+                      type="text"
+                      value={editedSubject}
+                      onChange={(e) => {
+                        setEditedSubject(e.target.value);
+                        setCopiedDraft(false);
+                      }}
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                    />
+                  </div>
+                ) : null}
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                    Message Draft (review and edit before copying)
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={editedBody}
+                    onChange={(e) => {
+                      setEditedBody(e.target.value);
+                      setCopiedDraft(false);
+                    }}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCopyDraft}
+                    className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-800 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+                  >
+                    {copiedDraft ? "Copied to clipboard" : "Copy Draft"}
+                  </button>
+                  <span className="text-xs text-slate-500 dark:text-[#8B98AE]">
+                    Source:{" "}
+                    {generatedDraft.usedFallback ? "Deterministic template" : generatedDraft.model}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {canWriteAccounting && activeFollowUpId === item.invoiceId ? (
+          <form
+            onSubmit={(e) => handleSubmitFollowUp(e, item.invoiceId)}
+            className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#070B14]"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                  Channel
+                </label>
+                <select
+                  value={channel}
+                  onChange={(e) =>
+                    setChannel(e.target.value as "email" | "phone" | "whatsapp" | "other")
+                  }
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                >
+                  <option value="phone">Phone</option>
+                  <option value="email">Email</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                  Outcome
+                </label>
+                <select
+                  value={followOutcome}
+                  onChange={(e) =>
+                    setFollowOutcome(
+                      e.target.value as
+                        "sent" | "reached" | "no_response" | "disputed" | "promised",
+                    )
+                  }
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                >
+                  <option value="reached">Reached</option>
+                  <option value="sent">Sent</option>
+                  <option value="no_response">No response</option>
+                  <option value="disputed">Disputed</option>
+                  <option value="promised">Promised to pay</option>
+                </select>
+              </div>
+            </div>
+
+            {followOutcome === "promised" ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                    Promised date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={promisedDate}
+                    onChange={(e) => setPromisedDate(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                    Promised amount (INR)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 50000"
+                    value={promisedAmountInr}
+                    onChange={(e) => setPromisedAmountInr(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]">
+                Notes (optional)
+              </label>
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7]"
+              />
+            </div>
+
+            {followError ? (
+              <p className="text-xs text-red-700 dark:text-[#F87171]">{followError}</p>
+            ) : null}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={isSavingFollowUp}
+                className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-50 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+              >
+                {isSavingFollowUp ? "Saving..." : "Save Follow-up"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveFollowUpId(null)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-[#E8EEF7]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </article>
+    );
+  };
 
   return (
     <div className="space-y-6">
+      <section className="space-y-1">
+        <p className="text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-[#2DD4BF]">
+          Collection Prioritisation · As of {formatHumanDate(queue.asOfDate)}
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#E8EEF7]">
+          {positiveItems.length > 0
+            ? `Chase ${positiveItems.length} priority invoice(s) to reduce projected cash shortfall.`
+            : "No overdue collection actions currently reduce your projected cash shortfall."}
+        </h1>
+      </section>
+
       {!canWriteAccounting ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
           Read-only <span className="font-medium">viewer</span> mode: you can inspect rankings and
-          run what-if scenarios, but recording follow-ups or payment promises requires{" "}
+          run what-if scenarios, but drafting messages or recording follow-ups requires{" "}
           <span className="font-medium">owner</span> or{" "}
           <span className="font-medium">accounts</span> access.
         </div>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs font-medium text-neutral-500">Baseline Expected Shortfall</p>
-          <p className="mt-1 text-2xl font-semibold text-neutral-900">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">
+            Baseline Expected Shortfall
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-[#E8EEF7]">
             {formatInr(queue.baselineExpectedShortfallPaise)}
           </p>
-          <p className="mt-1 text-xs text-neutral-500">
-            Buffer breach prob.: {(queue.baselineBreachProbability * 100).toFixed(1)}%
+          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
+            Breach prob.: {(queue.baselineBreachProbability * 100).toFixed(1)}%
           </p>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs font-medium text-neutral-500">Eligible Open Invoices</p>
-          <p className="mt-1 text-2xl font-semibold text-neutral-900">
-            {queue.totalEligibleOpenInvoices}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">
+            Positive-Benefit Actions
           </p>
-          <p className="mt-1 text-xs text-neutral-500">
-            Ranked up to top {queue.maxCandidatesConsidered}
+          <p className="mt-1 text-2xl font-semibold text-teal-700 dark:text-[#2DD4BF]">
+            {positiveItems.length}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
+            Out of {queue.totalEligibleOpenInvoices} open invoice(s)
           </p>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs font-medium text-neutral-500">Historical Payment Data</p>
-          <p className="mt-1 text-2xl font-semibold text-neutral-900">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">Payment History</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-[#E8EEF7]">
             {queue.businessPaidInvoiceCount} paid
           </p>
-          <p className="mt-1 text-xs text-neutral-500">
-            {queue.hasSufficientBusinessHistory
-              ? "Sufficient for baseline curve"
-              : "Insufficient history (uncalibrated)"}
+          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
+            {queue.hasSufficientBusinessHistory ? "Sufficient baseline" : "Low history"}
           </p>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs font-medium text-neutral-500">Chase Assumptions</p>
-          <p className="mt-1 text-lg font-semibold text-neutral-900">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">
+            Chase Assumptions
+          </p>
+          <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-[#E8EEF7]">
             {Math.round(queue.chaseSuccessProbability * 100)}% success · {queue.chasePaymentDays}d
           </p>
-          <p className="mt-1 text-xs text-neutral-500">Configurable below (not calibrated)</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
+            Uncalibrated assumptions
+          </p>
         </div>
       </section>
 
       <form
         onSubmit={handleRecalculate}
-        className="flex flex-wrap items-end gap-4 rounded-xl border border-neutral-200 bg-white p-4"
+        className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]"
       >
         <div>
-          <label htmlFor="chase-prob" className="block text-xs font-medium text-neutral-700">
+          <label
+            htmlFor="chase-prob"
+            className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]"
+          >
             Chase success probability (%)
           </label>
           <input
@@ -257,11 +667,14 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
             value={successPct}
             disabled={isRefreshing}
             onChange={(e) => setSuccessPct(Number(e.target.value))}
-            className="mt-1 w-32 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900"
+            className="mt-1 w-32 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-[#070B14] dark:text-[#E8EEF7]"
           />
         </div>
         <div>
-          <label htmlFor="chase-days" className="block text-xs font-medium text-neutral-700">
+          <label
+            htmlFor="chase-days"
+            className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]"
+          >
             Acceleration (days from today)
           </label>
           <input
@@ -272,429 +685,146 @@ export function ChaseQueueClient({ initialOutcome, canWriteAccounting }: ChaseQu
             value={paymentDays}
             disabled={isRefreshing}
             onChange={(e) => setPaymentDays(Number(e.target.value))}
-            className="mt-1 w-32 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900"
+            className="mt-1 w-32 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-[#070B14] dark:text-[#E8EEF7]"
           />
         </div>
         <button
           type="submit"
           disabled={isRefreshing}
-          className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-[#2DD4BF] dark:text-[#070B14]"
         >
           {isRefreshing ? "Recalculating..." : "Update Assumptions"}
         </button>
       </form>
 
-      {queue.warnings.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-          <p className="font-semibold">Model & Input Notes</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            {queue.warnings.map((w, idx) => (
-              <li key={idx}>{w}</li>
-            ))}
-          </ul>
+      {!queue.hasSufficientBusinessHistory ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <p className="font-semibold">Low payment history</p>
+          <p className="mt-1">
+            Only {queue.businessPaidInvoiceCount} paid historical invoice(s) found. Import
+            historical invoices and payment receipts to improve customer survival curves.{" "}
+            <Link href="/imports" className="font-semibold underline">
+              Go to Imports
+            </Link>
+          </p>
         </div>
       ) : null}
 
       {followSuccess ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <div className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900 dark:border-[#2DD4BF]/40 dark:bg-[#0E1524] dark:text-[#2DD4BF]">
           {followSuccess}
         </div>
       ) : null}
 
       {whatIfError ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-[#F87171]">
           {whatIfError}
         </div>
       ) : null}
 
-      {whatIfResult ? (
-        <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
-                What-If Scenario (Non-persisted Simulation)
-              </p>
-              <h3 className="mt-1 text-base font-semibold">
-                {whatIfResult.invoiceNumber} · {whatIfResult.customerName} (
-                {formatInr(whatIfResult.outstandingPaise)})
-              </h3>
-              <p className="mt-1 text-xs text-emerald-900">
-                Baseline shortfall: {formatInr(whatIfResult.baselineExpectedShortfallPaise)} →
-                Chased shortfall: {formatInr(whatIfResult.chasedExpectedShortfallPaise)} (
-                <span className="font-semibold">
-                  -{formatInr(whatIfResult.shortfallReductionPaise)}
-                </span>{" "}
-                at {Math.round(whatIfResult.chaseSuccessProbability * 100)}% success,{" "}
-                {whatIfResult.chasePaymentDays}d settlement). Ledger records unchanged.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setWhatIfResult(null)}
-              className="rounded-md border border-emerald-300 px-2.5 py-1 text-xs font-medium text-emerald-900 hover:bg-emerald-100"
-            >
-              Dismiss
-            </button>
-          </div>
-        </section>
-      ) : null}
-
       {queue.items.length === 0 ? (
-        <section className="rounded-xl border border-neutral-200 bg-white p-8 text-center">
-          <h2 className="text-base font-semibold text-neutral-900">No open invoices to chase</h2>
-          <p className="mt-1 text-sm text-neutral-600">
+        <section className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-[#E8EEF7]">
+            No open invoices to chase
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-[#8B98AE]">
             Import open customer invoices to generate a probabilistic collection queue.
           </p>
           <Link
             href="/imports"
-            className="mt-4 inline-block rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+            className="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-[#2DD4BF] dark:text-[#070B14]"
           >
             Go to Imports
           </Link>
         </section>
       ) : (
-        <section className="space-y-3">
-          {queue.items.map((item) => (
-            <article
-              key={item.invoiceId}
-              className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-semibold text-white">
-                      #{item.rank}
-                    </span>
-                    <h3 className="break-words text-base font-semibold text-neutral-900">
-                      {item.customerName}
-                    </h3>
-                    <span className="font-mono text-xs text-neutral-600">{item.invoiceNumber}</span>
-                    {item.daysOverdue > 0 ? (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
-                        {item.daysOverdue}d overdue
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
-                        Due in {item.daysUntilDue}d
-                      </span>
-                    )}
-                  </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            {positiveItems.length > 0 ? (
+              <section className="space-y-3">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600 dark:text-[#8B98AE]">
+                  Priority Actions (Positive Shortfall Reduction)
+                </h2>
+                {positiveItems.map((item) => renderInvoiceCard(item, true))}
+              </section>
+            ) : null}
 
-                  <p className="text-xs text-neutral-600">
-                    Due {item.dueDate} · Outstanding:{" "}
-                    <span className="font-semibold text-neutral-900">
-                      {formatInr(item.outstandingPaise)}
-                    </span>{" "}
-                    · Shortfall reduction:{" "}
-                    <span className="font-semibold text-emerald-700">
-                      {formatInr(item.marginalShortfallReductionPaise)}
-                    </span>
-                  </p>
+            {zeroBenefitItems.length > 0 ? (
+              <section className="space-y-3">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-[#8B98AE]">
+                  Other Open Invoices (₹0 Projected Shortfall Reduction)
+                </h2>
+                {zeroBenefitItems.map((item) => renderInvoiceCard(item, false))}
+              </section>
+            ) : null}
+          </div>
 
-                  <p className="text-xs text-neutral-600">
-                    Expected collection behaviour:{" "}
-                    {item.hasSufficientHistory ? (
-                      item.estimatedMedianDaysFromAsOf !== null ? (
-                        <span>
-                          Estimated median ~{item.estimatedMedianDaysFromAsOf}d from today
-                          (uncalibrated historical estimate, not guaranteed)
-                        </span>
-                      ) : (
-                        <span>Beyond supported historical survival curve</span>
-                      )
-                    ) : (
-                      <span className="font-medium text-amber-800">
-                        Insufficient historical data ({item.customerPaidInvoiceCount} customer paid)
-                      </span>
-                    )}
-                  </p>
-
-                  <p className="text-xs text-neutral-700">{item.priorityReason}</p>
-
-                  {item.latestFollowUp || item.latestPromise ? (
-                    <p className="text-xs text-neutral-500">
-                      {item.latestFollowUp
-                        ? `Last follow-up: ${item.latestFollowUp.channel} (${item.latestFollowUp.outcome})`
-                        : ""}
-                      {item.latestFollowUp && item.latestPromise ? " · " : ""}
-                      {item.latestPromise
-                        ? `Promise: ${formatInr(item.latestPromise.promisedAmountPaise)} by ${item.latestPromise.promisedDate} (${item.latestPromise.status})`
-                        : ""}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={whatIfBusyId === item.invoiceId}
-                    onClick={() => handleWhatIf(item.invoiceId)}
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
-                  >
-                    {whatIfBusyId === item.invoiceId ? "Running..." : "What-If"}
-                  </button>
-                  {canWriteAccounting ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (activeDraftInvoiceId === item.invoiceId) {
-                            handleDismissDraft();
-                          } else {
-                            setActiveDraftInvoiceId(item.invoiceId);
-                            setGeneratedDraft(null);
-                            setDraftError(null);
-                            setCopiedDraft(false);
-                          }
-                        }}
-                        className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
-                      >
-                        Draft Message
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFollowError(null);
-                          setActiveFollowUpId(
-                            activeFollowUpId === item.invoiceId ? null : item.invoiceId,
-                          );
-                        }}
-                        className="rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
-                      >
-                        Log Follow-up
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-              </div>
-
-              {canWriteAccounting && activeDraftInvoiceId === item.invoiceId ? (
-                <div className="mt-4 space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-900">
-                      DRAFT — MANDATORY HUMAN REVIEW (Never sent automatically)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleDismissDraft}
-                      className="text-xs font-medium text-neutral-600 hover:text-neutral-900"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-end gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700">Channel</label>
-                      <select
-                        value={draftChannel}
-                        disabled={draftBusy}
-                        onChange={(e) => setDraftChannel(e.target.value as DraftChannel)}
-                        className="mt-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="email">Email</option>
-                        <option value="whatsapp">WhatsApp</option>
-                        <option value="phone">Phone follow-up script</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700">Tone</label>
-                      <select
-                        value={draftTone}
-                        disabled={draftBusy}
-                        onChange={(e) => setDraftTone(e.target.value as DraftTone)}
-                        className="mt-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="professional">Professional</option>
-                        <option value="friendly">Friendly</option>
-                        <option value="firm">Firm</option>
-                      </select>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={draftBusy}
-                      onClick={() => handleGenerateDraft(item.invoiceId)}
-                      className="rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
-                    >
-                      {draftBusy ? "Generating..." : "Generate Draft"}
-                    </button>
-                  </div>
-
-                  {draftError ? <p className="text-xs text-red-700">{draftError}</p> : null}
-
-                  {generatedDraft ? (
-                    <div className="space-y-2">
-                      {generatedDraft.fallbackReason ? (
-                        <p className="text-xs text-amber-800">{generatedDraft.fallbackReason}</p>
-                      ) : null}
-
-                      {generatedDraft.channel === "email" ? (
-                        <div>
-                          <label className="block text-xs font-medium text-neutral-700">
-                            Subject (editable draft)
-                          </label>
-                          <input
-                            type="text"
-                            value={editedSubject}
-                            onChange={(e) => {
-                              setEditedSubject(e.target.value);
-                              setCopiedDraft(false);
-                            }}
-                            className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-900"
-                          />
-                        </div>
-                      ) : null}
-
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-700">
-                          Message Draft (review and edit before copying)
-                        </label>
-                        <textarea
-                          rows={6}
-                          value={editedBody}
-                          onChange={(e) => {
-                            setEditedBody(e.target.value);
-                            setCopiedDraft(false);
-                          }}
-                          className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-900"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={handleCopyDraft}
-                          className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
-                        >
-                          {copiedDraft ? "Copied to clipboard" : "Copy Draft"}
-                        </button>
-                        <span className="text-xs text-neutral-500">
-                          Source:{" "}
-                          {generatedDraft.usedFallback
-                            ? "Deterministic template"
-                            : generatedDraft.model}
-                        </span>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {canWriteAccounting && activeFollowUpId === item.invoiceId ? (
-                <form
-                  onSubmit={(e) => handleSubmitFollowUp(e, item.invoiceId)}
-                  className="mt-4 space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4"
-                >
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700">Channel</label>
-                      <select
-                        value={channel}
-                        onChange={(e) =>
-                          setChannel(e.target.value as "email" | "phone" | "whatsapp" | "other")
-                        }
-                        className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="phone">Phone</option>
-                        <option value="email">Email</option>
-                        <option value="whatsapp">WhatsApp</option>
-                        <option value="other">Other</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700">Outcome</label>
-                      <select
-                        value={followOutcome}
-                        onChange={(e) =>
-                          setFollowOutcome(
-                            e.target.value as
-                              "sent" | "reached" | "no_response" | "disputed" | "promised",
-                          )
-                        }
-                        className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="reached">Reached</option>
-                        <option value="sent">Sent</option>
-                        <option value="no_response">No response</option>
-                        <option value="disputed">Disputed</option>
-                        <option value="promised">Promised to pay</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {followOutcome === "promised" ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-700">
-                          Promised date
-                        </label>
-                        <input
-                          type="date"
-                          required
-                          value={promisedDate}
-                          onChange={(e) => setPromisedDate(e.target.value)}
-                          className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-700">
-                          Promised amount (INR)
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. 50000"
-                          value={promisedAmountInr}
-                          onChange={(e) => setPromisedAmountInr(e.target.value)}
-                          className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-
+          <aside className="space-y-4">
+            <div className="sticky top-20 rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#E8EEF7]">
+                Invoice Detail &amp; What-If
+              </h2>
+              {selectedItem ? (
+                <div className="mt-3 space-y-3 text-xs">
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700">
-                      Notes (optional)
-                    </label>
-                    <textarea
-                      rows={2}
-                      maxLength={1000}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                    />
+                    <p className="font-semibold text-slate-900 dark:text-[#E8EEF7]">
+                      {selectedItem.customerName}
+                    </p>
+                    <p className="font-mono text-slate-500 dark:text-[#8B98AE]">
+                      {selectedItem.invoiceNumber} · {formatInr(selectedItem.outstandingPaise)}
+                    </p>
                   </div>
 
-                  {followError ? <p className="text-xs text-red-700">{followError}</p> : null}
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="submit"
-                      disabled={isSavingFollowUp}
-                      className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-                    >
-                      {isSavingFollowUp ? "Saving..." : "Save Follow-up"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveFollowUpId(null)}
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
-                    >
-                      Cancel
-                    </button>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#070B14]">
+                    <p className="font-semibold text-slate-800 dark:text-[#E8EEF7]">
+                      Follow-up &amp; Promise History
+                    </p>
+                    <p className="mt-1 text-slate-600 dark:text-[#8B98AE]">
+                      {selectedItem.latestFollowUp
+                        ? `Last contact: ${selectedItem.latestFollowUp.channel} (${selectedItem.latestFollowUp.outcome})`
+                        : "No follow-ups recorded yet."}
+                    </p>
+                    <p className="mt-1 text-slate-600 dark:text-[#8B98AE]">
+                      {selectedItem.latestPromise
+                        ? `Promise: ${formatInr(selectedItem.latestPromise.promisedAmountPaise)} by ${formatHumanDate(selectedItem.latestPromise.promisedDate)} (${selectedItem.latestPromise.status})`
+                        : "No active payment promise."}
+                    </p>
                   </div>
-                </form>
+
+                  {whatIfResult && whatIfResult.invoiceId === selectedItem.invoiceId ? (
+                    <div
+                      aria-live="polite"
+                      className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-teal-950 dark:border-[#2DD4BF]/40 dark:bg-[#070B14] dark:text-[#E8EEF7]"
+                    >
+                      <p className="font-semibold text-teal-800 dark:text-[#2DD4BF]">
+                        What-If Comparison
+                      </p>
+                      <p className="mt-1">
+                        Baseline: {formatInr(whatIfResult.baselineExpectedShortfallPaise)} → Chased:{" "}
+                        {formatInr(whatIfResult.chasedExpectedShortfallPaise)}
+                      </p>
+                      <p className="mt-1 font-semibold text-teal-700 dark:text-[#2DD4BF]">
+                        Reduction: -{formatInr(whatIfResult.shortfallReductionPaise)}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-slate-500 dark:text-[#8B98AE]">
+                      Click &ldquo;What-If&rdquo; on any invoice to compare baseline vs. chased
+                      expected shortfall without modifying ledger data.
+                    </p>
+                  )}
+                </div>
               ) : null}
-            </article>
-          ))}
-        </section>
+            </div>
+          </aside>
+        </div>
       )}
 
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-slate-500 dark:text-[#8B98AE]">
         Assumptions: Chase-success probability = {Math.round(queue.chaseSuccessProbability * 100)}
-        %, accelerated settlement = {queue.chasePaymentDays} days from today ({queue.asOfDate}),
-        reusing 5,000 Monte Carlo paths (ρ = 0.50). Rankings and collection timings are
-        probabilistic model outputs, not calibrated predictions or guarantees.
+        %, accelerated settlement = {queue.chasePaymentDays} days from today (
+        {formatHumanDate(queue.asOfDate)}), reusing 5,000 Monte Carlo paths (ρ = 0.50). Rankings and
+        collection timings are probabilistic model outputs, not calibrated predictions.
       </p>
     </div>
   );
