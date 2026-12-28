@@ -43,66 +43,69 @@ export default async function CustomersPage() {
       freshnessLabel={`${customers.length} customer(s)`}
     >
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DDD3BF] pb-4 dark:border-[#362F26]">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-[#2DD4BF]">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
               Receivables Directory
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#E8EEF7]">
+            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#1E1A16] dark:text-[#F1E9D8]">
               Customers
             </h1>
           </div>
           <Link
             href="/imports"
-            className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+            className="rounded-[4px] bg-[#8A5A00] px-3.5 py-2 text-xs font-semibold text-[#FFFCF5] transition hover:bg-[#734B00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] dark:bg-[#E8A317] dark:text-[#14110E] dark:hover:bg-[#D19212] dark:focus-visible:outline-[#E8A317]"
           >
             Import Customers
           </Link>
         </div>
 
         {custRes.error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-[#F87171]">
+          <div className="rounded-[4px] border border-[#B3261E]/40 bg-[#B3261E]/10 p-4 text-sm text-[#B3261E] dark:border-[#EF6A54]/40 dark:bg-[#EF6A54]/10 dark:text-[#EF6A54]">
             Unable to load customers for this organisation.
           </div>
         ) : customers.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-[#E8EEF7]">
+          <div className="rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-8 text-center dark:border-[#362F26] dark:bg-[#1E1A15]">
+            <h2 className="font-display text-base font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
               No customers yet
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-[#8B98AE]">
+            <p className="mt-1 text-sm text-[#6B6155] dark:text-[#A89E8C]">
               Import a customer CSV or Excel file to populate your receivables directory.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
-              <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-[#070B14] dark:text-[#8B98AE]">
+          <div className="overflow-x-auto rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] dark:border-[#362F26] dark:bg-[#1E1A15]">
+            <table className="min-w-full divide-y divide-[#DDD3BF] text-left text-sm dark:divide-[#362F26]">
+              <thead className="bg-[#F7F2E7] font-mono text-[11px] uppercase tracking-wider text-[#6B6155] dark:bg-[#14110E] dark:text-[#A89E8C]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Customer</th>
                   <th className="px-4 py-3 font-medium">Ref</th>
                   <th className="px-4 py-3 font-medium">Terms</th>
-                  <th className="px-4 py-3 font-medium">Open Invoices</th>
-                  <th className="px-4 py-3 font-medium">Open Balance</th>
+                  <th className="px-4 py-3 text-right font-medium">Open Invoices</th>
+                  <th className="px-4 py-3 text-right font-medium">Open Balance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-[#DDD3BF] dark:divide-[#362F26]">
                 {customers.map((c) => {
                   const stats = openByCust.get(String(c.id)) ?? { count: 0, outstanding: 0 };
                   return (
-                    <tr key={String(c.id)}>
-                      <td className="max-w-[260px] break-words px-4 py-3 font-medium text-slate-900 dark:text-[#E8EEF7]">
+                    <tr
+                      key={String(c.id)}
+                      className="transition-colors hover:bg-[#F7F2E7]/60 dark:hover:bg-[#14110E]/50"
+                    >
+                      <td className="max-w-[260px] break-words px-4 py-3 font-medium text-[#1E1A16] dark:text-[#F1E9D8]">
                         {String(c.name)}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-500 dark:text-[#8B98AE]">
+                      <td className="px-4 py-3 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
                         {c.external_ref ? String(c.external_ref) : "—"}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-[#8B98AE]">
+                      <td className="px-4 py-3 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
                         {Number(c.credit_terms_days)} days
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-[#8B98AE]">
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#6B6155] dark:text-[#A89E8C]">
                         {stats.count}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900 dark:text-[#E8EEF7]">
+                      <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[#1E1A16] dark:text-[#F1E9D8]">
                         {formatInrFromPaise(stats.outstanding)}
                       </td>
                     </tr>

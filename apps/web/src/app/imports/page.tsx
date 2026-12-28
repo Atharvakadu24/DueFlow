@@ -16,11 +16,11 @@ export default async function ImportsPage() {
       freshnessLabel="CSV & Excel ledger import"
     >
       <div className="space-y-6">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-[#2DD4BF]">
+        <div className="border-b border-[#DDD3BF] pb-4 dark:border-[#362F26]">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
             Data Import
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#E8EEF7]">
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#1E1A16] dark:text-[#F1E9D8]">
             Import Financial Records
           </h1>
         </div>
@@ -28,11 +28,12 @@ export default async function ImportsPage() {
         {canImport ? (
           <ImportWorkbench />
         ) : (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-            <h2 className="font-semibold">Read-only access</h2>
-            <p className="mt-1">
-              Your <span className="font-medium">viewer</span> role cannot upload or commit
-              financial imports. Ask an organisation owner or accounts member to perform imports.
+          <div className="rounded-[4px] border border-[#8A5A00]/40 bg-[#8A5A00]/10 p-6 text-sm text-[#1E1A16] dark:border-[#E8A317]/40 dark:bg-[#E8A317]/10 dark:text-[#F1E9D8]">
+            <h2 className="font-display font-semibold">Read-only access</h2>
+            <p className="mt-1 text-[#6B6155] dark:text-[#A89E8C]">
+              Your <span className="font-mono font-medium">viewer</span> role cannot upload or
+              commit financial imports. Ask an organisation owner or accounts member to perform
+              imports.
             </p>
           </div>
         )}

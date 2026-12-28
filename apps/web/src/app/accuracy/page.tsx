@@ -26,71 +26,73 @@ export default async function AccuracyPage() {
       freshnessLabel="Persisted forecast runs"
     >
       <div className="space-y-6">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-[#2DD4BF]">
+        <div className="border-b border-[#DDD3BF] pb-4 dark:border-[#362F26]">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
             Model Auditability
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#E8EEF7]">
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#1E1A16] dark:text-[#F1E9D8]">
             Forecast History &amp; Calibration Status
           </h1>
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="rounded-[4px] border border-[#8A5A00]/40 bg-[#8A5A00]/10 p-4 text-xs leading-relaxed text-[#1E1A16] dark:border-[#E8A317]/40 dark:bg-[#E8A317]/10 dark:text-[#F1E9D8]">
           <p className="font-semibold">Backtest &amp; Calibration Notice</p>
-          <p className="mt-1">
+          <p className="mt-1 text-[#6B6155] dark:text-[#A89E8C]">
             Automated out-of-sample backtesting against realized cash balances is not yet enabled.
-            This page displays persisted forecast snapshots so you can inspect historical runs and
-            model versions honestly without fabricated accuracy metrics.
+            This page displays persisted forecast snapshots so you can inspect historical runs
+            honestly without fabricated accuracy metrics.
           </p>
         </div>
 
         {error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-[#F87171]">
+          <div className="rounded-[4px] border border-[#B3261E]/40 bg-[#B3261E]/10 p-4 text-sm text-[#B3261E] dark:border-[#EF6A54]/40 dark:bg-[#EF6A54]/10 dark:text-[#EF6A54]">
             Unable to load forecast run history.
           </div>
         ) : !runs || runs.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-[#E8EEF7]">
+          <div className="rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-8 text-center dark:border-[#362F26] dark:bg-[#1E1A15]">
+            <h2 className="font-display text-base font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
               No persisted forecast runs yet
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-[#8B98AE]">
+            <p className="mt-1 text-sm text-[#6B6155] dark:text-[#A89E8C]">
               Visit Runway as an owner or accounts user to record your first forecast snapshot.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-              <thead className="bg-slate-50 text-slate-600 dark:bg-[#070B14] dark:text-[#8B98AE]">
+          <div className="overflow-x-auto rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] dark:border-[#362F26] dark:bg-[#1E1A15]">
+            <table className="min-w-full divide-y divide-[#DDD3BF] text-left text-xs dark:divide-[#362F26]">
+              <thead className="bg-[#F7F2E7] font-mono text-[11px] uppercase tracking-wider text-[#6B6155] dark:bg-[#14110E] dark:text-[#A89E8C]">
                 <tr>
                   <th className="px-4 py-3 font-medium">As-of Date</th>
-                  <th className="px-4 py-3 font-medium">Horizon</th>
-                  <th className="px-4 py-3 font-medium">Simulations</th>
-                  <th className="px-4 py-3 font-medium">Breach Prob.</th>
-                  <th className="px-4 py-3 font-medium">Expected Shortfall</th>
-                  <th className="px-4 py-3 font-medium">Engine / Data</th>
+                  <th className="px-4 py-3 text-right font-medium">Horizon</th>
+                  <th className="px-4 py-3 text-right font-medium">Simulations</th>
+                  <th className="px-4 py-3 text-right font-medium">Breach Prob.</th>
+                  <th className="px-4 py-3 text-right font-medium">Expected Shortfall</th>
+                  <th className="px-4 py-3 text-right font-medium">Data Rev.</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-[#DDD3BF] dark:divide-[#362F26]">
                 {runs.map((r) => (
-                  <tr key={String(r.id)}>
+                  <tr
+                    key={String(r.id)}
+                    className="transition-colors hover:bg-[#F7F2E7]/60 dark:hover:bg-[#14110E]/50"
+                  >
                     <td className="px-4 py-3 font-mono text-[#1E1A16] dark:text-[#F1E9D8]">
                       {formatHumanDate(String(r.as_of_date))}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-[#8B98AE]">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#6B6155] dark:text-[#A89E8C]">
                       {Number(r.horizon_days)}d
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-600 dark:text-[#8B98AE]">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#6B6155] dark:text-[#A89E8C]">
                       {Number(r.simulations).toLocaleString("en-IN")}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-900 dark:text-[#E8EEF7]">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#1E1A16] dark:text-[#F1E9D8]">
                       {(Number(r.horizon_breach_probability) * 100).toFixed(1)}%
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-900 dark:text-[#E8EEF7]">
+                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#1E1A16] dark:text-[#F1E9D8]">
                       {formatInrFromPaise(Number(r.expected_shortfall_paise))}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-500 dark:text-[#8B98AE]">
-                      v{r.engine_version ? String(r.engine_version) : "0.1.0"} · d
-                      {r.data_version ?? "—"}
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#6B6155] dark:text-[#A89E8C]">
+                      d{r.data_version ?? "—"}
                     </td>
                   </tr>
                 ))}
