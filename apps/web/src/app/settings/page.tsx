@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppShell } from "@/components/shell/app-shell";
-import { formatInrFromPaise } from "@/components/forecast/runway-dashboard";
+import { formatInrFromPaise } from "@/lib/format";
 import { requireOrgContext } from "@/lib/auth/org-context";
 
 export const dynamic = "force-dynamic";
