@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ENGINE_VERSION } from "@dueflow/engine";
 import { buildForecastInputs, getKolkataTodayIsoDate } from "@/lib/forecast/input-builder";
+import { buildRunwayHeadline } from "@/lib/forecast/headline";
 import {
   loadAndRunOrgForecastWithClient,
   type ForecastSupabaseClient,
@@ -221,6 +222,8 @@ describe("Phase 5D forecast orchestrator", () => {
     dataVersions: number[];
     cachedRun?: Record<string, unknown> | null;
     cashBalance?: { as_of_date: string; balance_paise: number } | null;
+    bills?: Array<Record<string, unknown>>;
+    expectedFlows?: Array<Record<string, unknown>>;
     insertResult?: { id: string; created_at: string };
   }): {
     client: ForecastSupabaseClient;
@@ -285,7 +288,10 @@ describe("Phase 5D forecast orchestrator", () => {
           return {
             select: vi.fn(() => ({
               eq: vi.fn(() => ({
-                eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+                eq: vi.fn().mockResolvedValue({
+                  data: table === "bills" ? (opts.bills ?? []) : (opts.expectedFlows ?? []),
+                  error: null,
+                }),
               })),
             })),
           };
@@ -343,7 +349,7 @@ describe("Phase 5D forecast orchestrator", () => {
         cash_buffer_paise: 50_000,
         horizon_breach_probability: 0,
         expected_shortfall_paise: 0,
-        summary_payload: { weeklyForecast: [] },
+        summary_payload: { weeklyForecast: [], expectedCollectionsPaise: 0 },
         data_version: 3,
         created_at: "2026-04-10T01:00:00Z",
       },
@@ -453,5 +459,197 @@ describe("Phase 5D forecast orchestrator", () => {
       expect(outcome.forecast.runId).toBeNull();
     }
     expect(insertSpy).not.toHaveBeenCalled();
+  });
+
+  it("computes expectedCollectionsPaise from engine output and builds scheduled chart markers", async () => {
+    const { client } = buildMockSupabase({
+      dataVersions: [1, 1],
+      cachedRun: null,
+      cashBalance: { as_of_date: "2026-04-10", balance_paise: 100_000 },
+      bills: [
+        {
+          id: "bill-1",
+          due_date: "2026-04-20",
+          amount_paise: 150_000,
+          status: "open",
+          paid_at: null,
+          vendor_name: "Steel Co",
+        },
+      ],
+      expectedFlows: [
+        {
+          id: "flow-1",
+          expected_date: "2026-04-18",
+          amount_paise: 80_000,
+          direction: "inflow",
+          is_active: true,
+          label: "Advance receipt",
+        },
+      ],
+    });
+
+    const outcome = await loadAndRunOrgForecastWithClient({
+      supabase: client,
+      orgId,
+      userId,
+      role: "viewer",
+      cashBufferPaise: 50_000,
+      asOfDate: "2026-04-10",
+    });
+
+    expect(outcome.status).toBe("ready");
+    if (outcome.status === "ready") {
+      expect(typeof outcome.forecast.expectedCollectionsPaise).toBe("number");
+      expect(outcome.forecast.scheduledMarkers).toEqual([
+        {
+          date: "2026-04-18",
+          dayOffset: 8,
+          kind: "expected_receipt",
+          amountPaise: 80_000,
+          label: "Advance receipt",
+        },
+        {
+          date: "2026-04-20",
+          dayOffset: 10,
+          kind: "bill",
+          amountPaise: 150_000,
+          label: "Steel Co",
+        },
+      ]);
+    }
+  });
+
+  it("builds runway headlines for every shortfall and incomplete-setup combination", () => {
+    const week1Risk = [
+      {
+        week: 1,
+        date: "2026-04-17",
+        dayIndex: 6,
+        p10BalancePaise: 10_000,
+        p50BalancePaise: 20_000,
+        p90BalancePaise: 30_000,
+        breachProbability: 0.4,
+      },
+    ];
+
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: true,
+        cashBufferPaise: 50_000,
+        openPayablesPaise: 100_000,
+        horizonBreachProbability: 0.4,
+        weeklyForecast: week1Risk,
+      }),
+    ).toBe("Record your opening cash balance to calculate your 8-week runway.");
+
+    // Projected shortfall must always show as headline even if bills or buffer are missing
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 50_000,
+        openPayablesPaise: 0,
+        horizonBreachProbability: 0.4,
+        weeklyForecast: week1Risk,
+      }),
+    ).toBe("Risk of a shortfall in week 1 (40.0% chance across 8 weeks).");
+
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 0,
+        openPayablesPaise: 100_000,
+        horizonBreachProbability: 0.4,
+        weeklyForecast: week1Risk,
+      }),
+    ).toBe("Risk of a shortfall in week 1 (40.0% chance across 8 weeks).");
+
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 50_000,
+        openPayablesPaise: 100_000,
+        horizonBreachProbability: 0.05,
+        weeklyForecast: [],
+      }),
+    ).toContain("Cash gap risk: 5.0%");
+
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 0,
+        openPayablesPaise: 100_000,
+        horizonBreachProbability: 0.05,
+        weeklyForecast: [],
+      }),
+    ).toBe("Cash gap risk: 5.0% chance of cash dropping below zero.");
+
+    // Never claim safety when bills or buffer are missing
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 50_000,
+        openPayablesPaise: 0,
+        horizonBreachProbability: 0,
+        weeklyForecast: [],
+      }),
+    ).toBe("Add bills and a cash buffer to check your runway.");
+
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 0,
+        openPayablesPaise: 100_000,
+        horizonBreachProbability: 0,
+        weeklyForecast: [],
+      }),
+    ).toBe("Add bills and a cash buffer to check your runway.");
+
+    // Safe headline only when setup is complete and breach probability is 0
+    expect(
+      buildRunwayHeadline({
+        missingOpeningCash: false,
+        cashBufferPaise: 50_000,
+        openPayablesPaise: 100_000,
+        horizonBreachProbability: 0,
+        weeklyForecast: [],
+      }),
+    ).toBe("You stay above your buffer for all 8 weeks.");
+  });
+
+  it("recomputes deterministically when a legacy cached run lacks expectedCollectionsPaise", async () => {
+    const { client, insertSpy } = buildMockSupabase({
+      dataVersions: [3, 3],
+      cachedRun: {
+        id: "run-legacy",
+        as_of_date: "2026-04-10",
+        horizon_days: 56,
+        simulations: 5000,
+        seed: 123,
+        rho: 0.5,
+        opening_cash_paise: 300_000,
+        cash_buffer_paise: 50_000,
+        horizon_breach_probability: 0,
+        expected_shortfall_paise: 0,
+        summary_payload: { weeklyForecast: [] },
+        data_version: 3,
+        created_at: "2026-04-10T01:00:00Z",
+      },
+    });
+
+    const outcome = await loadAndRunOrgForecastWithClient({
+      supabase: client,
+      orgId,
+      userId,
+      role: "owner",
+      cashBufferPaise: 50_000,
+      asOfDate: "2026-04-10",
+    });
+
+    expect(outcome.status).toBe("ready");
+    if (outcome.status === "ready") {
+      expect(outcome.forecast.reusedFromCache).toBe(false);
+      expect(outcome.forecast.expectedCollectionsPaise).toBe(0);
+    }
+    expect(insertSpy).toHaveBeenCalledTimes(1);
   });
 });

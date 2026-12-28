@@ -20,15 +20,15 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
   const isSignIn = mode === "signin";
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-8 dark:border-[#362F26] dark:bg-[#1E1A15]">
-      <div className="mb-6 border-b border-[#DDD3BF] pb-4 dark:border-[#362F26]">
+    <div className="mx-auto w-full max-w-md rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] p-8 dark:border-[#2E2C29] dark:bg-[#1A1918]">
+      <div className="mb-6 border-b border-[#DBD8D0] pb-4 dark:border-[#2E2C29]">
         <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
           Dueflow Ledger
         </p>
-        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#1E1A16] dark:text-[#F1E9D8]">
+        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#171614] dark:text-[#EDEBE6]">
           {isSignIn ? "Sign in to Dueflow" : "Create your Dueflow account"}
         </h1>
-        <p className="mt-1 text-sm text-[#6B6155] dark:text-[#A89E8C]">
+        <p className="mt-1 text-sm text-[#66625B] dark:text-[#9C9890]">
           {isSignIn
             ? "Access your organisation's cash-flow forecast."
             : "Start managing receivables and cash-flow risk."}
@@ -41,7 +41,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
         <div>
           <label
             htmlFor="email"
-            className="block text-sm font-medium text-[#1E1A16] dark:text-[#F1E9D8]"
+            className="block text-sm font-medium text-[#171614] dark:text-[#EDEBE6]"
           >
             Email
           </label>
@@ -51,7 +51,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
             type="email"
             required
             autoComplete="email"
-            className="mt-1 block w-full rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] px-3 py-2 text-sm text-[#1E1A16] placeholder:text-[#6B6155]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#362F26] dark:bg-[#14110E] dark:text-[#F1E9D8] dark:placeholder:text-[#A89E8C]/60 dark:focus:border-[#E8A317]"
+            className="mt-1 block w-full rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3 py-2 text-sm text-[#171614] placeholder:text-[#66625B]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]/60 dark:focus:border-[#E8A317]"
             placeholder="you@company.com"
           />
         </div>
@@ -59,7 +59,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
         <div>
           <label
             htmlFor="password"
-            className="block text-sm font-medium text-[#1E1A16] dark:text-[#F1E9D8]"
+            className="block text-sm font-medium text-[#171614] dark:text-[#EDEBE6]"
           >
             Password
           </label>
@@ -70,7 +70,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
             required
             minLength={8}
             autoComplete={isSignIn ? "current-password" : "new-password"}
-            className="mt-1 block w-full rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] px-3 py-2 text-sm text-[#1E1A16] placeholder:text-[#6B6155]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#362F26] dark:bg-[#14110E] dark:text-[#F1E9D8] dark:placeholder:text-[#A89E8C]/60 dark:focus:border-[#E8A317]"
+            className="mt-1 block w-full rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3 py-2 text-sm text-[#171614] placeholder:text-[#66625B]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]/60 dark:focus:border-[#E8A317]"
             placeholder="At least 8 characters"
           />
         </div>
@@ -96,7 +96,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
         <button
           type="submit"
           disabled={isPending}
-          className="w-full rounded-[4px] bg-[#8A5A00] px-4 py-2.5 text-sm font-semibold text-[#FFFCF5] transition hover:bg-[#734B00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#E8A317] dark:text-[#14110E] dark:hover:bg-[#D19212] dark:focus-visible:outline-[#E8A317]"
+          className="w-full rounded-[4px] bg-[#171614] px-4 py-2.5 text-sm font-semibold text-[#FCFBF8] transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#EDEBE6] dark:text-[#121110] dark:focus-visible:outline-[#EDEBE6]"
         >
           {isPending
             ? isSignIn
@@ -108,7 +108,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-[#6B6155] dark:text-[#A89E8C]">
+      <p className="mt-6 text-center text-sm text-[#66625B] dark:text-[#9C9890]">
         {isSignIn ? (
           <>
             Need an account?{" "}

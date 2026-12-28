@@ -20,6 +20,7 @@ export const MAX_CHASE_CANDIDATES = 200;
 interface PreparedCandidate {
   readonly invoiceId: string;
   readonly outstandingPaise: number;
+  readonly daysOverdue: number;
   readonly sampledOffsets: Int16Array;
   readonly chaseSucceeded: Uint8Array;
 }
@@ -89,6 +90,7 @@ function validateAndSelectCandidates(
   const validated: Array<{
     invoiceId: string;
     outstandingPaise: number;
+    daysOverdue: number;
     sampledOffsets: Int16Array;
   }> = [];
 
@@ -133,9 +135,17 @@ function validateAndSelectCandidates(
       }
     }
 
+    const daysOverdue = c.daysOverdue ?? 0;
+    if (typeof daysOverdue !== "number" || !Number.isFinite(daysOverdue) || daysOverdue < 0) {
+      throw new EngineValidationError(
+        `candidates[${i}].daysOverdue must be a non-negative finite number`,
+      );
+    }
+
     validated.push({
       invoiceId: c.invoiceId,
       outstandingPaise: c.outstandingPaise,
+      daysOverdue,
       sampledOffsets: offsets,
     });
   }
@@ -314,6 +324,7 @@ export function prioritiseInvoiceChases(
   while (selectedInvoices.length < maxSelections && remaining.length > 0) {
     let bestIdx = -1;
     let bestReductionMean = 0;
+    let bestExtraCashMean = 0;
 
     for (let cIdx = 0; cIdx < remaining.length; cIdx++) {
       const candidate = remaining[cIdx];
@@ -324,18 +335,23 @@ export function prioritiseInvoiceChases(
       const amount = candidate.outstandingPaise;
       const offsets = candidate.sampledOffsets;
       const succeeded = candidate.chaseSucceeded;
+      const countsInHorizon = chasePaymentDays <= horizonDays;
       let reductionMean = 0;
+      let extraCashCount = 0;
 
       for (let s = 0; s < simulations; s++) {
         if (succeeded[s] !== 1) {
           continue;
+        }
+        const origDay = offsets[s] ?? -1;
+        if (countsInHorizon && origDay === -1) {
+          extraCashCount += 1;
         }
         const currentShortfall = workingShortfalls[s] ?? 0;
         if (currentShortfall <= 0) {
           continue;
         }
 
-        const origDay = offsets[s] ?? -1;
         // Already paid on or before the chase date: do not delay.
         if (origDay !== -1 && origDay <= chasePaymentDays) {
           continue;
@@ -389,17 +405,24 @@ export function prioritiseInvoiceChases(
         }
       }
 
+      const extraCashMean = countsInHorizon ? (extraCashCount / simulations) * amount : 0;
       if (reductionMean > bestReductionMean) {
         bestReductionMean = reductionMean;
+        bestExtraCashMean = extraCashMean;
         bestIdx = cIdx;
       } else if (reductionMean > 0 && reductionMean === bestReductionMean && bestIdx !== -1) {
         const bestCandidate = remaining[bestIdx];
         if (bestCandidate) {
           const winsTie =
-            candidate.outstandingPaise > bestCandidate.outstandingPaise ||
-            (candidate.outstandingPaise === bestCandidate.outstandingPaise &&
-              candidate.invoiceId < bestCandidate.invoiceId);
+            extraCashMean > bestExtraCashMean ||
+            (extraCashMean === bestExtraCashMean &&
+              (candidate.outstandingPaise > bestCandidate.outstandingPaise ||
+                (candidate.outstandingPaise === bestCandidate.outstandingPaise &&
+                  (candidate.daysOverdue > bestCandidate.daysOverdue ||
+                    (candidate.daysOverdue === bestCandidate.daysOverdue &&
+                      candidate.invoiceId < bestCandidate.invoiceId)))));
           if (winsTie) {
+            bestExtraCashMean = extraCashMean;
             bestIdx = cIdx;
           }
         }

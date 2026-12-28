@@ -147,6 +147,7 @@ export function buildChaseQueueFromSnapshot(params: {
   const candidates = built.forecastInput.openInvoices.map((inv) => ({
     invoiceId: inv.invoiceId,
     outstandingPaise: inv.outstandingPaise,
+    daysOverdue: Math.max(0, diffCalendarDays(asOfDate, inv.dueDate)),
   }));
 
   const prioritisation = prioritiseInvoiceChases({
@@ -164,11 +165,38 @@ export function buildChaseQueueFromSnapshot(params: {
     prioritisation.selectedInvoices[prioritisation.selectedInvoices.length - 1]
       ?.expectedShortfallAfterPaise ?? prioritisation.baselineExpectedShortfallPaise;
 
+  const extraCashByInvoice = new Map<string, number>();
+  for (const inv of built.forecastInput.openInvoices) {
+    if (rankedIds.has(inv.invoiceId) || chasePaymentDays > DEFAULT_HORIZON_DAYS) {
+      continue;
+    }
+    const offsets = simResult.sampledPaymentDayOffsetsByInvoice.get(inv.invoiceId);
+    if (!offsets || offsets.length === 0) {
+      continue;
+    }
+    let unpaidCount = 0;
+    for (let s = 0; s < offsets.length; s++) {
+      if (offsets[s] === -1) {
+        unpaidCount += 1;
+      }
+    }
+    const extraCash =
+      (unpaidCount / offsets.length) * inv.outstandingPaise * chaseSuccessProbability;
+    extraCashByInvoice.set(inv.invoiceId, extraCash);
+  }
+
   const unrankedCandidates = built.forecastInput.openInvoices
     .filter((inv) => !rankedIds.has(inv.invoiceId))
-    .sort(
-      (a, b) => b.outstandingPaise - a.outstandingPaise || a.invoiceId.localeCompare(b.invoiceId),
-    );
+    .sort((a, b) => {
+      const extraA = extraCashByInvoice.get(a.invoiceId) ?? 0;
+      const extraB = extraCashByInvoice.get(b.invoiceId) ?? 0;
+      if (extraB !== extraA) return extraB - extraA;
+      if (b.outstandingPaise !== a.outstandingPaise) return b.outstandingPaise - a.outstandingPaise;
+      const overdueA = Math.max(0, diffCalendarDays(asOfDate, a.dueDate));
+      const overdueB = Math.max(0, diffCalendarDays(asOfDate, b.dueDate));
+      if (overdueB !== overdueA) return overdueB - overdueA;
+      return a.invoiceId.localeCompare(b.invoiceId);
+    });
 
   const combinedRanked = [
     ...prioritisation.selectedInvoices,

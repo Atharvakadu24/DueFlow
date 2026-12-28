@@ -44,19 +44,19 @@ export function AppShell({
   const pathname = usePathname();
 
   return (
-    <div className="flex min-h-screen bg-[#F7F2E7] text-[#1E1A16] dark:bg-[#14110E] dark:text-[#F1E9D8]">
+    <div className="flex min-h-screen bg-[#F4F3EF] text-[#171614] dark:bg-[#121110] dark:text-[#EDEBE6]">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-[#DDD3BF] bg-[#FFFCF5] lg:block dark:border-[#362F26] dark:bg-[#1E1A15]">
+      <aside className="hidden w-60 shrink-0 border-r border-[#DBD8D0] bg-[#FCFBF8] lg:block dark:border-[#2E2C29] dark:bg-[#1A1918]">
         <div className="sticky top-0 flex h-screen flex-col justify-between p-4">
           <div className="space-y-6">
-            <div className="flex items-center justify-between border-b border-[#DDD3BF] px-2 pb-4 dark:border-[#362F26]">
+            <div className="flex items-center justify-between border-b border-[#DBD8D0] px-2 pb-4 dark:border-[#2E2C29]">
               <Link
                 href="/dashboard"
-                className="font-display text-lg font-semibold tracking-tight text-[#1E1A16] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] dark:text-[#F1E9D8] dark:focus-visible:outline-[#E8A317]"
+                className="font-display text-lg font-semibold tracking-tight text-[#171614] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] dark:text-[#EDEBE6] dark:focus-visible:outline-[#EDEBE6]"
               >
                 Dueflow
               </Link>
-              <span className="rounded-[2px] border border-[#DDD3BF] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#6B6155] dark:border-[#362F26] dark:text-[#A89E8C]">
+              <span className="rounded-[2px] border border-[#DBD8D0] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#66625B] dark:border-[#2E2C29] dark:text-[#9C9890]">
                 {activeOrg.role}
               </span>
             </div>
@@ -69,10 +69,10 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] dark:focus-visible:outline-[#E8A317] ${
+                    className={`flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] dark:focus-visible:outline-[#EDEBE6] ${
                       isActive
-                        ? "border-l-2 border-[#8A5A00] bg-[#F7F2E7] text-[#1E1A16] dark:border-[#E8A317] dark:bg-[#14110E] dark:text-[#F1E9D8]"
-                        : "text-[#6B6155] hover:bg-[#F7F2E7]/70 hover:text-[#1E1A16] dark:text-[#A89E8C] dark:hover:bg-[#14110E]/70 dark:hover:text-[#F1E9D8]"
+                        ? "border-l-2 border-[#171614] bg-[#F4F3EF] text-[#171614] dark:border-[#EDEBE6] dark:bg-[#121110] dark:text-[#EDEBE6]"
+                        : "text-[#66625B] hover:bg-[#F4F3EF]/70 hover:text-[#171614] dark:text-[#9C9890] dark:hover:bg-[#121110]/70 dark:hover:text-[#EDEBE6]"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -83,12 +83,12 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="space-y-3 border-t border-[#DDD3BF] pt-4 dark:border-[#362F26]">
+          <div className="space-y-3 border-t border-[#DBD8D0] pt-4 dark:border-[#2E2C29]">
             {memberships.length > 1 ? (
               <form action={switchOrganisationAction} className="space-y-1.5">
                 <label
                   htmlFor="sidebar-org-switch"
-                  className="block font-mono text-[10px] uppercase tracking-wider text-[#6B6155] dark:text-[#A89E8C]"
+                  className="block font-mono text-[10px] uppercase tracking-wider text-[#66625B] dark:text-[#9C9890]"
                 >
                   Business
                 </label>
@@ -97,7 +97,7 @@ export function AppShell({
                     id="sidebar-org-switch"
                     name="orgId"
                     defaultValue={activeOrg.orgId}
-                    className="min-w-0 flex-1 rounded-[4px] border border-[#DDD3BF] bg-[#F7F2E7] px-2 py-1.5 text-xs text-[#1E1A16] dark:border-[#362F26] dark:bg-[#14110E] dark:text-[#F1E9D8]"
+                    className="min-w-0 flex-1 rounded-[4px] border border-[#DBD8D0] bg-[#F4F3EF] px-2 py-1.5 text-xs text-[#171614] dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6]"
                   >
                     {memberships.map((m) => (
                       <option key={m.orgId} value={m.orgId}>
@@ -107,7 +107,7 @@ export function AppShell({
                   </select>
                   <button
                     type="submit"
-                    className="rounded-[4px] border border-[#DDD3BF] px-2.5 py-1.5 text-xs font-medium text-[#1E1A16] hover:bg-[#F7F2E7] dark:border-[#362F26] dark:text-[#F1E9D8] dark:hover:bg-[#14110E]"
+                    className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1.5 text-xs font-medium text-[#171614] hover:bg-[#F4F3EF] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:bg-[#121110]"
                   >
                     Go
                   </button>
@@ -115,26 +115,29 @@ export function AppShell({
               </form>
             ) : (
               <div className="px-1">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#6B6155] dark:text-[#A89E8C]">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#66625B] dark:text-[#9C9890]">
                   Business
                 </p>
-                <p className="truncate text-xs font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
+                <p className="truncate text-xs font-semibold text-[#171614] dark:text-[#EDEBE6]">
                   {activeOrg.name}
                 </p>
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 px-1">
-              <span className="truncate text-xs text-[#6B6155] dark:text-[#A89E8C]">
+            <div className="space-y-2 px-1">
+              <p
+                title={userEmail ?? "Account"}
+                className="break-all font-mono text-[11px] leading-snug text-[#66625B] dark:text-[#9C9890]"
+              >
                 {userEmail ?? "Account"}
-              </span>
+              </p>
               <form action={signOutAction}>
                 <button
                   type="submit"
                   aria-label="Sign out"
-                  className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-xs font-medium text-[#6B6155] hover:bg-[#F7F2E7] hover:text-[#1E1A16] focus-visible:outline-2 focus-visible:outline-[#8A5A00] dark:text-[#A89E8C] dark:hover:bg-[#14110E] dark:hover:text-[#F1E9D8]"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[#DBD8D0] px-2.5 py-1.5 text-xs font-medium text-[#171614] hover:bg-[#F4F3EF] focus-visible:outline-2 focus-visible:outline-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:bg-[#121110] dark:focus-visible:outline-[#EDEBE6]"
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Sign out</span>
                 </button>
               </form>
@@ -145,14 +148,14 @@ export function AppShell({
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
-        <header className="sticky top-0 z-30 border-b border-[#DDD3BF] bg-[#F7F2E7]/95 dark:border-[#362F26] dark:bg-[#14110E]/95">
+        <header className="sticky top-0 z-30 border-b border-[#DBD8D0] bg-[#F4F3EF]/95 dark:border-[#2E2C29] dark:bg-[#121110]/95">
           <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
+              <p className="truncate font-display text-sm font-semibold text-[#171614] dark:text-[#EDEBE6]">
                 {activeOrg.name}
               </p>
               {freshnessLabel ? (
-                <p className="truncate font-mono text-[11px] text-[#6B6155] dark:text-[#A89E8C]">
+                <p className="truncate font-mono text-[11px] text-[#66625B] dark:text-[#9C9890]">
                   {freshnessLabel}
                 </p>
               ) : null}
@@ -173,7 +176,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-[#DDD3BF] bg-[#FFFCF5] lg:hidden dark:border-[#362F26] dark:bg-[#1E1A15]"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -184,8 +187,8 @@ export function AppShell({
               href={item.href}
               className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
                 isActive
-                  ? "border-t-2 border-[#8A5A00] text-[#8A5A00] dark:border-[#E8A317] dark:text-[#E8A317]"
-                  : "text-[#6B6155] dark:text-[#A89E8C]"
+                  ? "border-t-2 border-[#171614] text-[#171614] dark:border-[#EDEBE6] dark:text-[#EDEBE6]"
+                  : "text-[#66625B] dark:text-[#9C9890]"
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />

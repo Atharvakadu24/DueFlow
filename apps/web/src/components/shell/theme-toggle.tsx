@@ -26,7 +26,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] px-2.5 py-1.5 text-xs font-medium text-[#1E1A16] transition-colors hover:bg-[#F7F2E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] dark:border-[#362F26] dark:bg-[#1E1A15] dark:text-[#F1E9D8] dark:hover:bg-[#14110E] dark:focus-visible:outline-[#E8A317]"
+      className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-2.5 py-1.5 text-xs font-medium text-[#171614] transition-colors hover:bg-[#F4F3EF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] dark:border-[#2E2C29] dark:bg-[#1A1918] dark:text-[#EDEBE6] dark:hover:bg-[#121110] dark:focus-visible:outline-[#E8A317]"
     >
       {isDark ? (
         <Sun className="h-3.5 w-3.5" aria-hidden="true" />

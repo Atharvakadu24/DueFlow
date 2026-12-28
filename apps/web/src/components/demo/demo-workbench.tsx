@@ -82,13 +82,13 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#14110E] text-[#F1E9D8]">
-      <header className="border-b border-[#362F26] bg-[#14110E]">
+    <div className="min-h-screen bg-[#121110] text-[#EDEBE6]">
+      <header className="border-b border-[#2E2C29] bg-[#121110]">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="font-display text-lg font-semibold tracking-tight text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="font-display text-lg font-semibold tracking-tight text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
             >
               Dueflow
             </Link>
@@ -100,13 +100,13 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
           <nav className="flex items-center gap-3" aria-label="Demo navigation">
             <Link
               href="/"
-              className="rounded-[4px] border border-[#362F26] px-3 py-1.5 text-sm text-[#F1E9D8] hover:border-[#A89E8C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="rounded-[4px] border border-[#2E2C29] px-3 py-1.5 text-sm text-[#EDEBE6] hover:border-[#9C9890] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
             >
               Overview
             </Link>
             <Link
               href="/login"
-              className="rounded-[4px] bg-[#E8A317] px-3.5 py-1.5 text-sm font-semibold text-[#14110E] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="rounded-[4px] bg-[#EDEBE6] px-3.5 py-1.5 text-sm font-semibold text-[#121110] hover:bg-[#DBD8D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
             >
               Sign in
             </Link>
@@ -115,61 +115,61 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
       </header>
 
       <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-8 sm:px-6">
-        <div className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-4 text-xs text-[#A89E8C]">
-          <span className="font-semibold text-[#F1E9D8]">Synthetic Data Disclosure:</span> This
+        <div className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] p-4 text-xs text-[#9C9890]">
+          <span className="font-semibold text-[#EDEBE6]">Synthetic Data Disclosure:</span> This
           sandbox uses a deterministic seeded synthetic ledger ({data.ledgerStats.customerCount}{" "}
           customers, {data.ledgerStats.invoiceCount} invoices, {data.ledgerStats.receiptCount}{" "}
           receipts). All calculations run locally in your browser via{" "}
-          <span className="font-mono text-[#F1E9D8]">@dueflow/engine</span> inside a Web Worker with
+          <span className="font-mono text-[#EDEBE6]">@dueflow/engine</span> inside a Web Worker with
           zero database writes.
         </div>
 
-        <section className="grid divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#1E1A15] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+        <section className="grid divide-y divide-[#2E2C29] rounded-[4px] border border-[#2E2C29] bg-[#1A1918] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
           <div className="p-5">
-            <p className="text-xs text-[#A89E8C]">Opening Cash</p>
-            <p className="mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+            <p className="text-xs text-[#9C9890]">Opening Cash</p>
+            <p className="mt-1 border-b-4 border-double border-[#2E2C29] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#EDEBE6]">
               {formatInrFromPaise(data.openingCashPaise)}
             </p>
-            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+            <p className="mt-1.5 font-mono text-xs text-[#9C9890]">
               As of {formatHumanDate(data.asOfDate)}
             </p>
           </div>
           <div className="p-5">
-            <p className="text-xs text-[#A89E8C]">Minimum Cash Buffer</p>
-            <p className="mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+            <p className="text-xs text-[#9C9890]">Minimum Cash Buffer</p>
+            <p className="mt-1 border-b-4 border-double border-[#2E2C29] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#EDEBE6]">
               {formatInrFromPaise(data.cashBufferPaise)}
             </p>
-            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+            <p className="mt-1.5 font-mono text-xs text-[#9C9890]">
               Open AR: {formatInrFromPaise(data.totalOpenReceivablesPaise)}
             </p>
           </div>
           <div className="p-5">
-            <p className="text-xs text-[#A89E8C]">Shortfall Probability</p>
+            <p className="text-xs text-[#9C9890]">Shortfall Probability</p>
             <p
-              className={`mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums ${
+              className={`mt-1 border-b-4 border-double border-[#2E2C29] pb-1 font-mono text-2xl font-semibold tabular-nums ${
                 data.horizonBreachProbability > 0.25 ? "text-[#EF6A54]" : "text-[#8DBB76]"
               }`}
             >
               {(data.horizonBreachProbability * 100).toFixed(1)}%
             </p>
-            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+            <p className="mt-1.5 font-mono text-xs text-[#9C9890]">
               {data.simulations.toLocaleString("en-IN")} ink strokes
             </p>
           </div>
           <div className="p-5">
-            <p className="text-xs text-[#A89E8C]">Expected Shortfall</p>
-            <p className="mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+            <p className="text-xs text-[#9C9890]">Expected Shortfall</p>
+            <p className="mt-1 border-b-4 border-double border-[#2E2C29] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#EDEBE6]">
               {formatInrFromPaise(data.expectedShortfallPaise)}
             </p>
-            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+            <p className="mt-1.5 font-mono text-xs text-[#9C9890]">
               Bills: {formatInrFromPaise(data.totalScheduledOutflowsPaise)}
             </p>
           </div>
         </section>
 
-        <section className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-5">
+        <section className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="font-display text-base font-semibold text-[#F1E9D8]">
+            <h1 className="font-display text-base font-semibold text-[#EDEBE6]">
               Interactive Assumptions
             </h1>
             {isComputing ? (
@@ -181,7 +181,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label htmlFor="demo-opening" className="block text-xs text-[#A89E8C]">
+              <label htmlFor="demo-opening" className="block text-xs text-[#9C9890]">
                 Opening cash (₹)
               </label>
               <input
@@ -195,12 +195,12 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setOpeningInr(v);
                   applyControls({ openingCashPaise: v * 100 });
                 }}
-                className="mt-1 w-full rounded-[4px] border border-[#362F26] bg-[#14110E] px-3 py-1.5 font-mono text-sm text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
+                className="mt-1 w-full rounded-[4px] border border-[#2E2C29] bg-[#121110] px-3 py-1.5 font-mono text-sm text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
               />
             </div>
 
             <div>
-              <label htmlFor="demo-buffer" className="block text-xs text-[#A89E8C]">
+              <label htmlFor="demo-buffer" className="block text-xs text-[#9C9890]">
                 Cash buffer (₹)
               </label>
               <input
@@ -214,12 +214,12 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setBufferInr(v);
                   applyControls({ cashBufferPaise: v * 100 });
                 }}
-                className="mt-1 w-full rounded-[4px] border border-[#362F26] bg-[#14110E] px-3 py-1.5 font-mono text-sm text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
+                className="mt-1 w-full rounded-[4px] border border-[#2E2C29] bg-[#121110] px-3 py-1.5 font-mono text-sm text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
               />
             </div>
 
             <div>
-              <label htmlFor="demo-delay" className="block text-xs text-[#A89E8C]">
+              <label htmlFor="demo-delay" className="block text-xs text-[#9C9890]">
                 Biggest customer delay: +{extraDelayDays}d
               </label>
               <input
@@ -238,7 +238,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
             </div>
 
             <div>
-              <label htmlFor="demo-prob" className="block text-xs text-[#A89E8C]">
+              <label htmlFor="demo-prob" className="block text-xs text-[#9C9890]">
                 Chase success: {chaseSuccessPct}%
               </label>
               <input
@@ -258,7 +258,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
             </div>
 
             <div>
-              <label htmlFor="demo-chase-days" className="block text-xs text-[#A89E8C]">
+              <label htmlFor="demo-chase-days" className="block text-xs text-[#9C9890]">
                 Chase settles in: {chaseDays}d
               </label>
               <input
@@ -278,12 +278,13 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
           </div>
         </section>
 
-        <section className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-6">
-          <h2 className="font-display text-base font-semibold text-[#F1E9D8]">
+        <section className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] p-6">
+          <h2 className="font-display text-base font-semibold text-[#EDEBE6]">
             8-Week Cash Range (Bad Case / Likely / Good Case)
           </h2>
           <div className="mt-4">
             <DarkRunwayChart
+              asOfDate={data.asOfDate}
               openingCashPaise={data.openingCashPaise}
               cashBufferPaise={data.cashBufferPaise}
               weeklyForecast={data.weeklyForecast}
@@ -294,18 +295,18 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
         {data.whatIfResult ? (
           <section
             aria-live="polite"
-            className="rounded-[4px] border border-[#8DBB76]/50 bg-[#1E1A15] p-5"
+            className="rounded-[4px] border border-[#8DBB76]/50 bg-[#1A1918] p-5"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8DBB76]">
                   What-If Chase Simulation
                 </p>
-                <p className="mt-1 font-display text-base font-semibold text-[#F1E9D8]">
+                <p className="mt-1 font-display text-base font-semibold text-[#EDEBE6]">
                   {data.whatIfResult.invoiceNumber} · {data.whatIfResult.customerName} (
                   {formatInrFromPaise(data.whatIfResult.outstandingPaise)})
                 </p>
-                <p className="mt-1 font-mono text-xs text-[#A89E8C]">
+                <p className="mt-1 font-mono text-xs text-[#9C9890]">
                   Baseline expected shortfall:{" "}
                   {formatInrFromPaise(data.whatIfResult.baselineExpectedShortfallPaise)} → Chased:{" "}
                   {formatInrFromPaise(data.whatIfResult.chasedExpectedShortfallPaise)} (
@@ -321,7 +322,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setWhatIfId(null);
                   applyControls({ whatIfInvoiceId: null });
                 }}
-                className="rounded-[4px] border border-[#362F26] px-3 py-1 text-xs text-[#F1E9D8] hover:border-[#A89E8C]"
+                className="rounded-[4px] border border-[#2E2C29] px-3 py-1 text-xs text-[#EDEBE6] hover:border-[#9C9890]"
               >
                 Clear
               </button>
@@ -329,18 +330,18 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
           </section>
         ) : null}
 
-        <section className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-6">
-          <h2 className="font-display text-base font-semibold text-[#F1E9D8]">
+        <section className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] p-6">
+          <h2 className="font-display text-base font-semibold text-[#EDEBE6]">
             Prioritised Chase Queue
           </h2>
-          <p className="mt-1 text-xs text-[#A89E8C]">
+          <p className="mt-1 text-xs text-[#9C9890]">
             Ranked by expected shortfall reduction across Monte Carlo paths, not merely overdue
             days.
           </p>
 
-          <div className="mt-4 divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#14110E]">
+          <div className="mt-4 divide-y divide-[#2E2C29] rounded-[4px] border border-[#2E2C29] bg-[#121110]">
             {data.chaseItems.length === 0 ? (
-              <p className="p-4 text-sm text-[#A89E8C]">
+              <p className="p-4 text-sm text-[#9C9890]">
                 No shortfall reduction projected under current cash and buffer settings. Try
                 increasing the buffer or biggest-customer delay above.
               </p>
@@ -355,19 +356,19 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                       <span className="font-mono text-xs font-semibold text-[#E8A317]">
                         #{item.rank}
                       </span>
-                      <span className="truncate font-medium text-[#F1E9D8]">
+                      <span className="truncate font-medium text-[#EDEBE6]">
                         {item.customerName}
                       </span>
-                      <span className="font-mono text-xs text-[#A89E8C]">{item.invoiceNumber}</span>
+                      <span className="font-mono text-xs text-[#9C9890]">{item.invoiceNumber}</span>
                       {item.daysOverdue > 0 ? (
                         <span className="rounded-[2px] border border-[#EF6A54]/50 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#EF6A54]">
                           OVERDUE · {item.daysOverdue}D
                         </span>
                       ) : null}
                     </div>
-                    <p className="font-mono text-xs text-[#A89E8C]">
+                    <p className="font-mono text-xs text-[#9C9890]">
                       Due {formatHumanDate(item.dueDate)} · Outstanding:{" "}
-                      <span className="text-[#F1E9D8]">
+                      <span className="text-[#EDEBE6]">
                         {formatInrFromPaise(item.outstandingPaise)}
                       </span>{" "}
                       · Shortfall reduction:{" "}
@@ -401,7 +402,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                           body: draft.body,
                         });
                       }}
-                      className="rounded-[4px] border border-[#362F26] px-3 py-1.5 text-xs font-medium text-[#F1E9D8] hover:border-[#E8A317] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
+                      className="rounded-[4px] border border-[#2E2C29] px-3 py-1.5 text-xs font-medium text-[#EDEBE6] hover:border-[#E8A317] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
                     >
                       Preview Draft
                     </button>
@@ -411,7 +412,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                         setWhatIfId(item.invoiceId);
                         applyControls({ whatIfInvoiceId: item.invoiceId });
                       }}
-                      className="rounded-[4px] bg-[#E8A317] px-3 py-1.5 text-xs font-semibold text-[#14110E] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#E8A317]"
+                      className="rounded-[4px] bg-[#E8A317] px-3 py-1.5 text-xs font-semibold text-[#121110] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#E8A317]"
                     >
                       Evaluate What-If
                     </button>
@@ -425,7 +426,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
         {draftPreview ? (
           <section
             aria-live="polite"
-            className="rounded-[4px] border border-[#E8A317]/50 bg-[#1E1A15] p-5"
+            className="rounded-[4px] border border-[#E8A317]/50 bg-[#1A1918] p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-[2px] border border-[#E8A317]/50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#E8A317]">
@@ -434,17 +435,17 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
               <button
                 type="button"
                 onClick={() => setDraftPreview(null)}
-                className="rounded-[4px] border border-[#362F26] px-2.5 py-1 text-xs text-[#F1E9D8]"
+                className="rounded-[4px] border border-[#2E2C29] px-2.5 py-1 text-xs text-[#EDEBE6]"
               >
                 Dismiss
               </button>
             </div>
             {draftPreview.subject ? (
-              <p className="mt-3 text-xs font-medium text-[#F1E9D8]">
+              <p className="mt-3 text-xs font-medium text-[#EDEBE6]">
                 Subject: {draftPreview.subject}
               </p>
             ) : null}
-            <pre className="mt-2 whitespace-pre-wrap rounded-[4px] border border-[#362F26] bg-[#14110E] p-3 font-sans text-xs text-[#A89E8C]">
+            <pre className="mt-2 whitespace-pre-wrap rounded-[4px] border border-[#2E2C29] bg-[#121110] p-3 font-sans text-xs text-[#9C9890]">
               {draftPreview.body}
             </pre>
           </section>

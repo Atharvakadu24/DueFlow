@@ -22,12 +22,12 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F7F2E7] px-4 py-12 dark:bg-[#14110E]">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F4F3EF] px-4 py-12 dark:bg-[#121110]">
       <OnboardingForm action={createOrganisationAction} />
       <form action={signOutAction} className="mt-6">
         <button
           type="submit"
-          className="text-sm text-[#6B6155] underline hover:text-[#1E1A16] dark:text-[#A89E8C] dark:hover:text-[#F1E9D8]"
+          className="text-sm text-[#66625B] underline hover:text-[#171614] dark:text-[#9C9890] dark:hover:text-[#EDEBE6]"
         >
           Sign out ({ctx.user.email ?? "account"})
         </button>

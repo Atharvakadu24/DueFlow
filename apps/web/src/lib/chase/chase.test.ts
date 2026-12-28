@@ -261,4 +261,56 @@ describe("Chase Queue prioritisation service", () => {
 
     expect(crossOrg.ok).toBe(false);
   });
+
+  it("ranks no-shortfall candidates by extra expected cash in horizon, then amount, then days overdue", () => {
+    const view = buildChaseQueueFromSnapshot({
+      orgId,
+      cashBufferPaise: 10_000,
+      latestCashBalance: { as_of_date: "2026-04-10", balance_paise: 1_000_000 },
+      invoiceBalances: [
+        {
+          invoice_id: "inv-newer",
+          customer_id: "cust-a",
+          issue_date: "2026-03-01",
+          due_date: "2026-04-05",
+          amount_paise: 200_000,
+          outstanding_paise: 200_000,
+          voided_at: null,
+        },
+        {
+          invoice_id: "inv-older",
+          customer_id: "cust-a",
+          issue_date: "2026-02-01",
+          due_date: "2026-03-01",
+          amount_paise: 200_000,
+          outstanding_paise: 200_000,
+          voided_at: null,
+        },
+        {
+          invoice_id: "inv-smaller",
+          customer_id: "cust-a",
+          issue_date: "2026-01-01",
+          due_date: "2026-02-01",
+          amount_paise: 100_000,
+          outstanding_paise: 100_000,
+          voided_at: null,
+        },
+      ],
+      paymentAllocations: [],
+      bills: [],
+      expectedFlows: [],
+      invoiceNumbersById: new Map([
+        ["inv-newer", "INV-NEW"],
+        ["inv-older", "INV-OLD"],
+        ["inv-smaller", "INV-SMALL"],
+      ]),
+      customerNamesById: new Map([["cust-a", "Alpha"]]),
+      latestFollowUpsByInvoice: new Map(),
+      latestPromisesByInvoice: new Map(),
+      asOfDate: "2026-04-10",
+    });
+
+    expect(view.baselineExpectedShortfallPaise).toBe(0);
+    expect(view.items.map((i) => i.invoiceId)).toEqual(["inv-older", "inv-newer", "inv-smaller"]);
+  });
 });

@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const redirectTo = normalizeSafeRedirectPath(params.redirectTo, "/dashboard");
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F7F2E7] px-4 py-12 dark:bg-[#14110E]">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F4F3EF] px-4 py-12 dark:bg-[#121110]">
       {params.error === "auth_callback_failed" ? (
         <p
           role="alert"

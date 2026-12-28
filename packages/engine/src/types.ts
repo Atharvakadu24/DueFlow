@@ -147,6 +147,7 @@ export interface CashFlowForecastResult {
 export interface ChaseCandidateInput {
   readonly invoiceId: string;
   readonly outstandingPaise: number;
+  readonly daysOverdue?: number;
 }
 
 export interface ChasePrioritisationOptions {

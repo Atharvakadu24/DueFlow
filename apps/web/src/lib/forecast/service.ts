@@ -30,6 +30,14 @@ export interface TopChaseSummary {
   readonly marginalShortfallReductionPaise: number;
 }
 
+export interface ScheduledChartMarker {
+  readonly date: string;
+  readonly dayOffset: number;
+  readonly kind: "bill" | "expected_receipt";
+  readonly amountPaise: number;
+  readonly label: string;
+}
+
 export interface ForecastViewModel {
   readonly runId: string | null;
   readonly orgId: string;
@@ -53,8 +61,10 @@ export interface ForecastViewModel {
   readonly expectedShortfallPaise: number;
   readonly openInvoiceCount: number;
   readonly openReceivablesPaise: number;
+  readonly expectedCollectionsPaise: number | null;
   readonly openPayablesPaise: number;
   readonly weeklyForecast: readonly WeeklyForecastPoint[];
+  readonly scheduledMarkers: readonly ScheduledChartMarker[];
   readonly topChaseInvoices: readonly TopChaseSummary[];
   readonly warnings: readonly string[];
   readonly createdAt: string;
@@ -126,12 +136,12 @@ export async function loadOrgFinancialSnapshot(
       .eq("org_id", orgId),
     supabase
       .from("bills")
-      .select("id, due_date, amount_paise, status")
+      .select("id, due_date, amount_paise, status, vendor_name")
       .eq("org_id", orgId)
       .eq("status", "open"),
     supabase
       .from("expected_flows")
-      .select("id, direction, expected_date, amount_paise, is_active")
+      .select("id, direction, expected_date, amount_paise, is_active, label")
       .eq("org_id", orgId)
       .eq("is_active", true),
   ]);
@@ -178,6 +188,7 @@ export async function loadOrgFinancialSnapshot(
     due_date: String(row.due_date),
     amount_paise: Number(row.amount_paise),
     status: String(row.status),
+    vendor_name: row.vendor_name ? String(row.vendor_name) : "Bill",
   }));
 
   const expectedFlows: DbExpectedFlowRow[] = (flowsRes.data ?? []).map((row) => ({
@@ -186,6 +197,7 @@ export async function loadOrgFinancialSnapshot(
     expected_date: String(row.expected_date),
     amount_paise: Number(row.amount_paise),
     is_active: Boolean(row.is_active),
+    label: row.label ? String(row.label) : "Expected receipt",
   }));
 
   return {
@@ -241,6 +253,35 @@ export async function loadAndRunOrgForecastWithClient(params: {
     horizonDays: DEFAULT_HORIZON_DAYS,
   });
 
+  const scheduledMarkers: ScheduledChartMarker[] = [];
+  for (const bill of snapshot.bills) {
+    if (bill.status !== "open") continue;
+    const offset = diffCalendarDays(bill.due_date, asOfDate);
+    if (offset >= 1 && offset <= DEFAULT_HORIZON_DAYS && Number(bill.amount_paise) > 0) {
+      scheduledMarkers.push({
+        date: bill.due_date,
+        dayOffset: offset,
+        kind: "bill",
+        amountPaise: Number(bill.amount_paise),
+        label: bill.vendor_name ?? "Bill",
+      });
+    }
+  }
+  for (const flow of snapshot.expectedFlows) {
+    if (!flow.is_active || flow.direction !== "inflow") continue;
+    const offset = diffCalendarDays(flow.expected_date, asOfDate);
+    if (offset >= 1 && offset <= DEFAULT_HORIZON_DAYS && Number(flow.amount_paise) > 0) {
+      scheduledMarkers.push({
+        date: flow.expected_date,
+        dayOffset: offset,
+        kind: "expected_receipt",
+        amountPaise: Number(flow.amount_paise),
+        label: flow.label ?? "Expected receipt",
+      });
+    }
+  }
+  scheduledMarkers.sort((a, b) => a.dayOffset - b.dayOffset || a.kind.localeCompare(b.kind));
+
   // Check for an existing cached forecast_run matching input_hash and engine_version.
   const { data: cachedRun, error: cacheError } = await params.supabase
     .from("forecast_runs")
@@ -256,48 +297,68 @@ export async function loadAndRunOrgForecastWithClient(params: {
 
   if (!cacheError && cachedRun) {
     const payload = (cachedRun.summary_payload ?? {}) as Record<string, unknown>;
-    const weeklyForecast = Array.isArray(payload.weeklyForecast)
-      ? (payload.weeklyForecast as WeeklyForecastPoint[])
-      : [];
-    const topChaseInvoices = Array.isArray(payload.topChaseInvoices)
-      ? (payload.topChaseInvoices as TopChaseSummary[])
-      : [];
-    return {
-      status: "ready",
-      forecast: {
-        runId: String(cachedRun.id),
-        orgId: params.orgId,
-        asOfDate: String(cachedRun.as_of_date),
-        horizonDays: Number(cachedRun.horizon_days),
-        simulations: Number(cachedRun.simulations),
-        rho: Number(cachedRun.rho),
-        seed: Number(cachedRun.seed),
-        engineVersion: ENGINE_VERSION,
-        dataVersion: Number(cachedRun.data_version ?? snapshot.dataVersion),
-        inputHash: built.inputHash,
-        reusedFromCache: true,
-        persisted: true,
-        openingCashPaise: Number(cachedRun.opening_cash_paise),
-        cashAsOfDate: built.cashAsOfDate,
-        cashBufferPaise: Number(cachedRun.cash_buffer_paise),
-        missingOpeningCash: built.missingOpeningCash,
-        isCashBalanceStale: built.isCashBalanceStale,
-        cashBalanceAgeDays: built.cashBalanceAgeDays,
-        horizonBreachProbability: Number(cachedRun.horizon_breach_probability),
-        expectedShortfallPaise: Number(cachedRun.expected_shortfall_paise),
-        openInvoiceCount: built.openInvoiceCount,
-        openReceivablesPaise: built.openReceivablesPaise,
-        openPayablesPaise: built.openPayablesPaise,
-        weeklyForecast,
-        topChaseInvoices,
-        warnings: built.warnings,
-        createdAt: String(cachedRun.created_at),
-      },
-    };
+    const hasExpectedCollections = typeof payload.expectedCollectionsPaise === "number";
+    if (hasExpectedCollections) {
+      const weeklyForecast = Array.isArray(payload.weeklyForecast)
+        ? (payload.weeklyForecast as WeeklyForecastPoint[])
+        : [];
+      const topChaseInvoices = Array.isArray(payload.topChaseInvoices)
+        ? (payload.topChaseInvoices as TopChaseSummary[])
+        : [];
+      return {
+        status: "ready",
+        forecast: {
+          runId: String(cachedRun.id),
+          orgId: params.orgId,
+          asOfDate: String(cachedRun.as_of_date),
+          horizonDays: Number(cachedRun.horizon_days),
+          simulations: Number(cachedRun.simulations),
+          rho: Number(cachedRun.rho),
+          seed: Number(cachedRun.seed),
+          engineVersion: ENGINE_VERSION,
+          dataVersion: Number(cachedRun.data_version ?? snapshot.dataVersion),
+          inputHash: built.inputHash,
+          reusedFromCache: true,
+          persisted: true,
+          openingCashPaise: Number(cachedRun.opening_cash_paise),
+          cashAsOfDate: built.cashAsOfDate,
+          cashBufferPaise: Number(cachedRun.cash_buffer_paise),
+          missingOpeningCash: built.missingOpeningCash,
+          isCashBalanceStale: built.isCashBalanceStale,
+          cashBalanceAgeDays: built.cashBalanceAgeDays,
+          horizonBreachProbability: Number(cachedRun.horizon_breach_probability),
+          expectedShortfallPaise: Number(cachedRun.expected_shortfall_paise),
+          openInvoiceCount: built.openInvoiceCount,
+          openReceivablesPaise: built.openReceivablesPaise,
+          expectedCollectionsPaise: Number(payload.expectedCollectionsPaise),
+          openPayablesPaise: built.openPayablesPaise,
+          weeklyForecast,
+          scheduledMarkers,
+          topChaseInvoices,
+          warnings: built.warnings,
+          createdAt: String(cachedRun.created_at),
+        },
+      };
+    }
   }
 
   // Run pure engine simulation once and reuse its paths for top-3 chase recommendations.
   const simResult = runCashFlowForecast(built.forecastInput);
+  let expectedCollectionsSum = 0;
+  for (const inv of built.forecastInput.openInvoices) {
+    const offsets = simResult.sampledPaymentDayOffsetsByInvoice.get(inv.invoiceId);
+    if (!offsets || offsets.length === 0) continue;
+    let paidInHorizon = 0;
+    for (let s = 0; s < offsets.length; s++) {
+      const d = offsets[s] ?? -1;
+      if (d >= 1 && d <= simResult.horizonDays) {
+        paidInHorizon += 1;
+      }
+    }
+    expectedCollectionsSum += (paidInHorizon / offsets.length) * inv.outstandingPaise;
+  }
+  const expectedCollectionsPaise = Math.round(expectedCollectionsSum);
+
   let topChaseInvoices: TopChaseSummary[] = [];
 
   if (built.forecastInput.openInvoices.length > 0) {
@@ -358,6 +419,7 @@ export async function loadAndRunOrgForecastWithClient(params: {
     warnings: built.warnings,
     openInvoiceCount: built.openInvoiceCount,
     openReceivablesPaise: built.openReceivablesPaise,
+    expectedCollectionsPaise,
     openPayablesPaise: built.openPayablesPaise,
     cashAsOfDate: built.cashAsOfDate,
   };
@@ -421,8 +483,10 @@ export async function loadAndRunOrgForecastWithClient(params: {
       expectedShortfallPaise: simResult.expectedShortfallPaise,
       openInvoiceCount: built.openInvoiceCount,
       openReceivablesPaise: built.openReceivablesPaise,
+      expectedCollectionsPaise,
       openPayablesPaise: built.openPayablesPaise,
       weeklyForecast: simResult.weeklyForecast,
+      scheduledMarkers,
       topChaseInvoices,
       warnings: built.warnings,
       createdAt,

@@ -3,6 +3,7 @@ import {
   EngineValidationError,
   prioritiseInvoiceChases,
   runCashFlowForecast,
+  type CashFlowForecastResult,
   type ChaseCandidateInput,
   type OpenInvoiceInput,
   type SurvivalCurve,
@@ -631,5 +632,75 @@ describe("@dueflow/engine invoice chase prioritisation", () => {
         }),
       ).toThrowError(EngineValidationError);
     }
+  });
+
+  it("keeps forecast flat when an old overdue invoice has no survival mass in horizon and breaks ties by extra cash, amount, then daysOverdue", () => {
+    // 1. Very old invoice (330 days overdue) with max delay 30d -> S(330)=0, unpaid in 100% of runs
+    const flatForecast = runCashFlowForecast({
+      asOfDate: "2026-03-01",
+      openingCashPaise: 500_000,
+      cashBufferPaise: 100_000,
+      openInvoices: [
+        {
+          invoiceId: "inv-old",
+          customerId: "c-old",
+          dueDate: "2025-04-05",
+          outstandingPaise: 100_000,
+          survivalCurve: makeCurve([
+            { delayDays: 10, survivalProbability: 0.5 },
+            { delayDays: 30, survivalProbability: 0 },
+          ]),
+        },
+      ],
+      options: { seed: 7, horizonDays: 56, simulations: 50, rho: 0.5 },
+    });
+
+    for (const wk of flatForecast.weeklyForecast) {
+      expect(wk.p10BalancePaise).toBe(500_000);
+      expect(wk.p50BalancePaise).toBe(500_000);
+      expect(wk.p90BalancePaise).toBe(500_000);
+    }
+    const oldOffsets = flatForecast.sampledPaymentDayOffsetsByInvoice.get("inv-old");
+    expect(oldOffsets?.every((d) => d === -1)).toBe(true);
+
+    // 2. Tie-break: equal shortfall reduction (50_000), inv-unpaid adds extra cash in horizon whereas inv-late-in-horizon does not
+    const tieForecast: CashFlowForecastResult = {
+      asOfDate: "2026-03-01",
+      horizonDays: 14,
+      simulations: 1,
+      rho: 0.5,
+      seed: 1,
+      openingCashPaise: 100_000,
+      cashBufferPaise: 100_000,
+      weeklyForecast: [],
+      horizonBreachProbability: 1,
+      expectedShortfallPaise: 50_000,
+      dailyBalancePaths: [
+        Float64Array.from([
+          100_000, 100_000, 100_000, 100_000, 100_000, 100_000, 100_000, 50_000, 50_000, 50_000,
+          100_000, 100_000, 100_000, 100_000,
+        ]),
+      ],
+      lowestBalanceBySimulation: Float64Array.from([50_000]),
+      sampledPaymentDayOffsetsByInvoice: new Map([
+        ["inv-late-in-horizon", new Int16Array([11])], // already collected on day 11
+        ["inv-unpaid", new Int16Array([-1])], // unpaid in horizon -> chasing adds cash in horizon
+        ["inv-unpaid-older", new Int16Array([-1])],
+      ]),
+    };
+
+    const tieRanked = prioritiseInvoiceChases({
+      forecast: tieForecast,
+      candidates: [
+        { invoiceId: "inv-late-in-horizon", outstandingPaise: 60_000, daysOverdue: 90 },
+        { invoiceId: "inv-unpaid", outstandingPaise: 50_000, daysOverdue: 10 },
+        { invoiceId: "inv-unpaid-older", outstandingPaise: 50_000, daysOverdue: 45 },
+      ],
+      options: { chaseSuccessProbability: 1, chasePaymentDays: 7, maxSelections: 1 },
+    });
+
+    // inv-unpaid-older and inv-unpaid both tie inv-late-in-horizon on shortfall reduction (50_000),
+    // beat it on extra cash in horizon (50_000 > 0), and inv-unpaid-older beats inv-unpaid on daysOverdue (45 > 10).
+    expect(tieRanked.selectedInvoices[0]?.invoiceId).toBe("inv-unpaid-older");
   });
 });

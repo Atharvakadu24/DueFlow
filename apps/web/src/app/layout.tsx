@@ -53,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-[#F7F2E7] font-sans text-[#1E1A16] antialiased dark:bg-[#14110E] dark:text-[#F1E9D8]">
+      <body className="min-h-screen bg-[#F4F3EF] font-sans text-[#171614] antialiased dark:bg-[#121110] dark:text-[#EDEBE6]">
         {children}
       </body>
     </html>

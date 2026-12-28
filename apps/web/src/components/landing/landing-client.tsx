@@ -74,13 +74,23 @@ export function LandingClient({ initialData }: LandingClientProps) {
     setIsComputing(false);
   }
 
+  const baselineRiskPct = initialData.horizonBreachProbability * 100;
+  const currentRiskPct = proofData.horizonBreachProbability * 100;
+  const riskDeltaPoints = Math.round(currentRiskPct - baselineRiskPct);
+  const riskDeltaText =
+    riskDeltaPoints > 0
+      ? `shortfall risk up ${riskDeltaPoints} points`
+      : riskDeltaPoints < 0
+        ? `shortfall risk down ${Math.abs(riskDeltaPoints)} points`
+        : "no change in shortfall risk";
+
   return (
-    <div className="min-h-screen bg-[#14110E] text-[#F1E9D8]">
-      <header className="border-b border-[#362F26]">
+    <div className="min-h-screen bg-[#121110] text-[#EDEBE6]">
+      <header className="border-b border-[#2E2C29]">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link
             href="/"
-            className="font-display text-lg font-semibold tracking-tight text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+            className="font-display text-lg font-semibold tracking-tight text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
           >
             Dueflow
           </Link>
@@ -88,13 +98,13 @@ export function LandingClient({ initialData }: LandingClientProps) {
           <nav className="flex items-center gap-3" aria-label="Primary navigation">
             <Link
               href="/demo"
-              className="rounded-[4px] border border-[#362F26] px-3 py-1.5 text-sm font-medium text-[#F1E9D8] hover:border-[#A89E8C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="rounded-[4px] border border-[#2E2C29] px-3 py-1.5 text-sm font-medium text-[#EDEBE6] hover:border-[#9C9890] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
             >
               Live Demo
             </Link>
             <Link
               href="/login"
-              className="rounded-[4px] bg-[#E8A317] px-3.5 py-1.5 text-sm font-semibold text-[#14110E] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="rounded-[4px] bg-[#EDEBE6] px-3.5 py-1.5 text-sm font-semibold text-[#121110] hover:bg-[#DBD8D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
             >
               Sign in
             </Link>
@@ -106,27 +116,27 @@ export function LandingClient({ initialData }: LandingClientProps) {
         {/* 1. Hero */}
         <section className="grid items-center gap-10 lg:grid-cols-2">
           <div className="space-y-6">
-            <p className="inline-block rounded-[2px] border border-[#E8A317]/40 bg-[#1E1A15] px-2.5 py-1 font-mono text-xs uppercase tracking-wider text-[#E8A317]">
+            <p className="inline-block rounded-[2px] border border-[#E8A317]/40 bg-[#1A1918] px-2.5 py-1 font-mono text-xs uppercase tracking-wider text-[#E8A317]">
               The Living Ledger
             </p>
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-[#F1E9D8] sm:text-5xl">
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-[#EDEBE6] sm:text-5xl">
               See your cash gap before it happens.
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-[#A89E8C]">
+            <p className="max-w-xl text-base leading-relaxed text-[#9C9890]">
               Start with your account book of money owed. Dueflow turns historical receipts into
-              payment curves, curves into thousands of simulated cash strokes, and settles them into
-              an 8-week range with one clear name to chase.
+              payment curves, curves into thousands of possible outcomes, and settles them into an
+              8-week range with one clear name to chase.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/demo"
-                className="rounded-[4px] bg-[#E8A317] px-5 py-2.5 text-sm font-semibold text-[#14110E] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+                className="rounded-[4px] bg-[#EDEBE6] px-5 py-2.5 text-sm font-semibold text-[#121110] hover:bg-[#DBD8D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
               >
                 Try the live demo
               </Link>
               <Link
                 href="/login"
-                className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] px-5 py-2.5 text-sm font-medium text-[#F1E9D8] hover:border-[#A89E8C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+                className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] px-5 py-2.5 text-sm font-medium text-[#EDEBE6] hover:border-[#9C9890] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
               >
                 Sign in
               </Link>
@@ -135,21 +145,23 @@ export function LandingClient({ initialData }: LandingClientProps) {
 
           <div
             ref={heroChartRef}
-            className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-5"
+            className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] p-5"
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#362F26] pb-3">
-              <span className="font-mono text-xs text-[#F1E9D8]">
-                8-Week Cash Range ({initialData.simulations.toLocaleString("en-IN")} Ink Strokes)
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#2E2C29] pb-3">
+              <span className="font-mono text-xs text-[#EDEBE6]">
+                Based on {initialData.simulations.toLocaleString("en-IN")} possible outcomes
               </span>
               <span
                 className={`font-mono text-xs font-semibold ${
                   initialData.horizonBreachProbability > 0.25 ? "text-[#EF6A54]" : "text-[#8DBB76]"
                 }`}
               >
-                Breach risk: {(initialData.horizonBreachProbability * 100).toFixed(1)}%
+                Falling below your buffer: {(initialData.horizonBreachProbability * 100).toFixed(1)}
+                %
               </span>
             </div>
             <DarkRunwayChart
+              asOfDate={initialData.asOfDate}
               openingCashPaise={initialData.openingCashPaise}
               cashBufferPaise={initialData.cashBufferPaise}
               weeklyForecast={initialData.weeklyForecast}
@@ -160,38 +172,53 @@ export function LandingClient({ initialData }: LandingClientProps) {
           </div>
         </section>
 
-        {/* 2. Interactive Proof */}
+        {/* 2. Interactive Proof (Full width) */}
         <section
           aria-labelledby="interactive-proof-heading"
-          className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-6 sm:p-8"
+          className="rounded-[4px] border border-[#2E2C29] bg-[#1A1918] p-6 sm:p-8"
         >
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="max-w-xl space-y-2">
-              <h2
-                id="interactive-proof-heading"
-                className="font-display text-2xl font-semibold tracking-tight text-[#F1E9D8]"
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <div>
+                <h2
+                  id="interactive-proof-heading"
+                  className="font-display text-2xl font-semibold tracking-tight text-[#EDEBE6]"
+                >
+                  Stress-test your biggest customer
+                </h2>
+                <p className="mt-1 text-sm text-[#9C9890]">
+                  Delay receipts from{" "}
+                  <span className="font-medium text-[#EDEBE6]">
+                    {proofData.biggestCustomer.customerName}
+                  </span>{" "}
+                  ({formatInrFromPaise(proofData.biggestCustomer.totalOutstandingPaise)} open) and
+                  watch the Dueflow forecast recalculate against the grey ghost baseline.
+                </p>
+              </div>
+              <p
+                className={`font-mono text-sm font-semibold ${
+                  riskDeltaPoints > 0
+                    ? "text-[#EF6A54]"
+                    : riskDeltaPoints < 0
+                      ? "text-[#8DBB76]"
+                      : "text-[#9C9890]"
+                }`}
               >
-                Interactive proof: stress-test your biggest customer
-              </h2>
-              <p className="text-sm text-[#A89E8C]">
-                Slide to delay payments from{" "}
-                <span className="font-medium text-[#F1E9D8]">
-                  {proofData.biggestCustomer.customerName}
-                </span>{" "}
-                ({formatInrFromPaise(proofData.biggestCustomer.totalOutstandingPaise)} open) and
-                watch the actual <span className="font-mono text-[#F1E9D8]">@dueflow/engine</span>{" "}
-                recalculate bad, likely, and good cash bounds.
+                {riskDeltaText}
               </p>
             </div>
 
-            <div className="w-full max-w-xs space-y-2">
+            <div className="w-full space-y-2 border-y border-[#2E2C29] py-4">
               <div className="flex items-center justify-between text-sm">
-                <label htmlFor="landing-delay-slider" className="font-medium text-[#F1E9D8]">
-                  Biggest customer pays {extraDelayDays} days late
+                <label htmlFor="landing-delay-slider" className="font-medium text-[#EDEBE6]">
+                  Extra days late:{" "}
+                  <span className="font-mono text-[#E8A317]">{extraDelayDays} days</span>
                 </label>
                 {isComputing ? (
                   <span className="font-mono text-xs text-[#E8A317]">Updating...</span>
-                ) : null}
+                ) : (
+                  <span className="font-mono text-xs text-[#9C9890]">0 to 45 days</span>
+                )}
               </div>
               <input
                 id="landing-delay-slider"
@@ -205,9 +232,9 @@ export function LandingClient({ initialData }: LandingClientProps) {
             </div>
           </div>
 
-          <div className="mt-6 grid divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#14110E] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="mt-6 grid divide-y divide-[#2E2C29] rounded-[4px] border border-[#2E2C29] bg-[#121110] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="p-4">
-              <p className="text-xs text-[#A89E8C]">Shortfall Probability</p>
+              <p className="text-xs text-[#9C9890]">Falling below your buffer</p>
               <p
                 className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
                   proofData.horizonBreachProbability > 0.25 ? "text-[#EF6A54]" : "text-[#8DBB76]"
@@ -217,16 +244,16 @@ export function LandingClient({ initialData }: LandingClientProps) {
               </p>
             </div>
             <div className="p-4">
-              <p className="text-xs text-[#A89E8C]">Expected Shortfall</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+              <p className="text-xs text-[#9C9890]">Expected Shortfall</p>
+              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#EDEBE6]">
                 {formatInrFromPaise(proofData.expectedShortfallPaise)}
               </p>
             </div>
             <div className="p-4">
-              <p className="text-xs text-[#A89E8C]">Top Recommended Chase</p>
-              <p className="mt-1 truncate font-mono text-base font-semibold text-[#E8A317]">
+              <p className="text-xs text-[#9C9890]">Customer to chase first</p>
+              <p className="mt-1 text-sm font-semibold text-[#E8A317]">
                 {proofData.chaseItems[0]
-                  ? `${proofData.chaseItems[0].invoiceNumber} (-${formatInrFromPaise(proofData.chaseItems[0].marginalShortfallReductionPaise)})`
+                  ? `${proofData.chaseItems[0].customerName}: cuts expected shortfall by ${formatInrFromPaise(proofData.chaseItems[0].marginalShortfallReductionPaise)}`
                   : "Buffer covered"}
               </p>
             </div>
@@ -234,9 +261,11 @@ export function LandingClient({ initialData }: LandingClientProps) {
 
           <div className="mt-6">
             <DarkRunwayChart
+              asOfDate={proofData.asOfDate}
               openingCashPaise={proofData.openingCashPaise}
               cashBufferPaise={proofData.cashBufferPaise}
               weeklyForecast={proofData.weeklyForecast}
+              ghostForecast={extraDelayDays > 0 ? initialData.weeklyForecast : undefined}
             />
           </div>
         </section>
@@ -247,15 +276,15 @@ export function LandingClient({ initialData }: LandingClientProps) {
             <h2 id="problem-heading" className="font-display text-2xl font-semibold tracking-tight">
               Due dates are not payment dates
             </h2>
-            <p className="text-sm text-[#A89E8C]">
+            <p className="text-sm text-[#9C9890]">
               An account book records when an invoice is due. Reality writes a different date beside
               it—pushing collections weeks past terms while payroll and supplier bills stay fixed.
             </p>
           </div>
 
-          <div className="overflow-x-auto rounded-[4px] border border-[#362F26] bg-[#1E1A15]">
-            <table className="min-w-full divide-y divide-[#362F26] text-left text-xs">
-              <thead className="bg-[#14110E] text-[#A89E8C]">
+          <div className="overflow-x-auto rounded-[4px] border border-[#2E2C29] bg-[#1A1918]">
+            <table className="min-w-full divide-y divide-[#2E2C29] text-left text-xs">
+              <thead className="bg-[#121110] text-[#9C9890]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Ledger Entry</th>
                   <th className="px-4 py-3 font-medium">Contract Due Date</th>
@@ -263,32 +292,32 @@ export function LandingClient({ initialData }: LandingClientProps) {
                   <th className="px-4 py-3 text-right font-medium">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#362F26]">
+              <tbody className="divide-y divide-[#2E2C29]">
                 <tr>
-                  <td className="px-4 py-3 font-medium text-[#F1E9D8]">
+                  <td className="px-4 py-3 font-medium text-[#EDEBE6]">
                     INV-1042 · Titan Industries
                   </td>
-                  <td className="px-4 py-3 font-mono text-[#A89E8C] line-through decoration-[#EF6A54]">
+                  <td className="px-4 py-3 font-mono text-[#9C9890] line-through decoration-[#EF6A54]">
                     12 Dec 2026
                   </td>
                   <td className="px-4 py-3 font-mono font-semibold text-[#E8A317]">
                     3 Jan 2027 (median +22d)
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#F1E9D8]">
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#EDEBE6]">
                     ₹1,33,407
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 font-medium text-[#F1E9D8]">
+                  <td className="px-4 py-3 font-medium text-[#EDEBE6]">
                     INV-1051 · Zenith Fasteners
                   </td>
-                  <td className="px-4 py-3 font-mono text-[#A89E8C] line-through decoration-[#EF6A54]">
+                  <td className="px-4 py-3 font-mono text-[#9C9890] line-through decoration-[#EF6A54]">
                     27 Dec 2026
                   </td>
                   <td className="px-4 py-3 font-mono font-semibold text-[#8DBB76]">
                     29 Dec 2026 (median +2d)
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#F1E9D8]">
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#EDEBE6]">
                     ₹1,37,358
                   </td>
                 </tr>
@@ -302,13 +331,13 @@ export function LandingClient({ initialData }: LandingClientProps) {
           <h2 id="how-heading" className="font-display text-2xl font-semibold tracking-tight">
             One invoice through four stages
           </h2>
-          <div className="grid divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#1E1A15] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="grid divide-y divide-[#2E2C29] rounded-[4px] border border-[#2E2C29] bg-[#1A1918] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
             <div className="p-6">
               <p className="font-mono text-xs text-[#E8A317]">01 · LEDGER</p>
               <h3 className="mt-2 font-display text-base font-semibold">
                 Import invoices &amp; receipts
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#A89E8C]">
+              <p className="mt-2 text-xs leading-relaxed text-[#9C9890]">
                 Upload CSV or Excel ledgers in Indian rupee formats without overwriting manually
                 edited entries.
               </p>
@@ -316,7 +345,7 @@ export function LandingClient({ initialData }: LandingClientProps) {
             <div className="p-6">
               <p className="font-mono text-xs text-[#E8A317]">02 · PAYMENT CURVE</p>
               <h3 className="mt-2 font-display text-base font-semibold">Weighted survival curve</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#A89E8C]">
+              <p className="mt-2 text-xs leading-relaxed text-[#9C9890]">
                 Learn each customer&apos;s empirical payment timing, shrinking low-history accounts
                 toward your business baseline.
               </p>
@@ -324,7 +353,7 @@ export function LandingClient({ initialData }: LandingClientProps) {
             <div className="p-6">
               <p className="font-mono text-xs text-[#E8A317]">03 · SIMULATION</p>
               <h3 className="mt-2 font-display text-base font-semibold">Correlated Monte Carlo</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#A89E8C]">
+              <p className="mt-2 text-xs leading-relaxed text-[#9C9890]">
                 Run 5,000 correlated cash paths across 8 weeks against fixed bills and your minimum
                 buffer.
               </p>
@@ -332,7 +361,7 @@ export function LandingClient({ initialData }: LandingClientProps) {
             <div className="p-6">
               <p className="font-mono text-xs text-[#E8A317]">04 · CHASE LIST</p>
               <h3 className="mt-2 font-display text-base font-semibold">Ranked collection queue</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#A89E8C]">
+              <p className="mt-2 text-xs leading-relaxed text-[#9C9890]">
                 Prioritise by expected shortfall reduction and draft messages for mandatory human
                 review.
               </p>
@@ -346,12 +375,12 @@ export function LandingClient({ initialData }: LandingClientProps) {
             <h2 id="tour-heading" className="font-display text-2xl font-semibold tracking-tight">
               Product tour
             </h2>
-            <p className="text-sm text-[#A89E8C]">
+            <p className="text-sm text-[#9C9890]">
               Screenshots captured from the running Dueflow application using synthetic data.
             </p>
           </div>
           <div className="grid gap-6 lg:grid-cols-3">
-            <figure className="overflow-hidden rounded-[4px] border border-[#362F26] bg-[#1E1A15]">
+            <figure className="overflow-hidden rounded-[4px] border border-[#2E2C29] bg-[#1A1918]">
               <Image
                 src="/tour/runway.png"
                 alt="Dueflow 8-week cash runway projection"
@@ -359,12 +388,12 @@ export function LandingClient({ initialData }: LandingClientProps) {
                 height={800}
                 className="aspect-[16/10] w-full object-cover object-top"
               />
-              <figcaption className="border-t border-[#362F26] p-4 text-xs text-[#A89E8C]">
-                <span className="font-semibold text-[#F1E9D8]">Runway:</span> Bad, likely, and good
+              <figcaption className="border-t border-[#2E2C29] p-4 text-xs text-[#9C9890]">
+                <span className="font-semibold text-[#EDEBE6]">Runway:</span> Bad, likely, and good
                 case cash range against your configured buffer.
               </figcaption>
             </figure>
-            <figure className="overflow-hidden rounded-[4px] border border-[#362F26] bg-[#1E1A15]">
+            <figure className="overflow-hidden rounded-[4px] border border-[#2E2C29] bg-[#1A1918]">
               <Image
                 src="/tour/chase.png"
                 alt="Dueflow probabilistic invoice chase queue"
@@ -372,12 +401,12 @@ export function LandingClient({ initialData }: LandingClientProps) {
                 height={800}
                 className="aspect-[16/10] w-full object-cover object-top"
               />
-              <figcaption className="border-t border-[#362F26] p-4 text-xs text-[#A89E8C]">
-                <span className="font-semibold text-[#F1E9D8]">Chase Queue:</span> Ranked by
+              <figcaption className="border-t border-[#2E2C29] p-4 text-xs text-[#9C9890]">
+                <span className="font-semibold text-[#EDEBE6]">Chase Queue:</span> Ranked by
                 expected shortfall reduction with non-mutating what-if simulation.
               </figcaption>
             </figure>
-            <figure className="overflow-hidden rounded-[4px] border border-[#362F26] bg-[#1E1A15]">
+            <figure className="overflow-hidden rounded-[4px] border border-[#2E2C29] bg-[#1A1918]">
               <Image
                 src="/tour/draft.png"
                 alt="Dueflow collection message draft with mandatory human review"
@@ -385,8 +414,8 @@ export function LandingClient({ initialData }: LandingClientProps) {
                 height={800}
                 className="aspect-[16/10] w-full object-cover object-top"
               />
-              <figcaption className="border-t border-[#362F26] p-4 text-xs text-[#A89E8C]">
-                <span className="font-semibold text-[#F1E9D8]">Human-Reviewed Drafts:</span>{" "}
+              <figcaption className="border-t border-[#2E2C29] p-4 text-xs text-[#9C9890]">
+                <span className="font-semibold text-[#EDEBE6]">Human-Reviewed Drafts:</span>{" "}
                 Editable email, WhatsApp, and phone scripts—never sent automatically.
               </figcaption>
             </figure>
@@ -398,17 +427,17 @@ export function LandingClient({ initialData }: LandingClientProps) {
           <h2 id="hood-heading" className="font-display text-2xl font-semibold tracking-tight">
             Under the hood
           </h2>
-          <div className="divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#1E1A15]">
+          <div className="divide-y divide-[#2E2C29] rounded-[4px] border border-[#2E2C29] bg-[#1A1918]">
             <div className="grid gap-4 p-5 sm:grid-cols-4">
               <div className="font-mono text-xs font-semibold text-[#E8A317]">MONTE CARLO</div>
-              <div className="text-xs leading-relaxed text-[#A89E8C] sm:col-span-3">
+              <div className="text-xs leading-relaxed text-[#9C9890] sm:col-span-3">
                 Gaussian copula correlation across customer invoices in pure TypeScript
                 integer-paise arithmetic—zero floating-point currency drift.
               </div>
             </div>
             <div className="grid gap-4 p-5 sm:grid-cols-4">
               <div className="font-mono text-xs font-semibold text-[#E8A317]">SURVIVAL CURVES</div>
-              <div className="text-xs leading-relaxed text-[#A89E8C] sm:col-span-3">
+              <div className="text-xs leading-relaxed text-[#9C9890] sm:col-span-3">
                 Recency-weighted Kaplan–Meier estimator with empirical Bayes shrinkage for
                 low-history customers and proper right-censoring.
               </div>
@@ -417,7 +446,7 @@ export function LandingClient({ initialData }: LandingClientProps) {
               <div className="font-mono text-xs font-semibold text-[#E8A317]">
                 ROW-LEVEL SECURITY
               </div>
-              <div className="text-xs leading-relaxed text-[#A89E8C] sm:col-span-3">
+              <div className="text-xs leading-relaxed text-[#9C9890] sm:col-span-3">
                 Multi-tenant PostgreSQL RLS policies, composite foreign keys, atomic RPC commits,
                 and least-privilege authenticated grants.
               </div>
@@ -426,7 +455,7 @@ export function LandingClient({ initialData }: LandingClientProps) {
               <div className="font-mono text-xs font-semibold text-[#E8A317]">
                 DETERMINISTIC TESTS
               </div>
-              <div className="text-xs leading-relaxed text-[#A89E8C] sm:col-span-3">
+              <div className="text-xs leading-relaxed text-[#9C9890] sm:col-span-3">
                 Seeded synthetic ledgers, Vitest unit suites, and transactional pgTAP assertions
                 verified against PostgreSQL.
               </div>
@@ -435,11 +464,28 @@ export function LandingClient({ initialData }: LandingClientProps) {
         </section>
       </main>
 
-      {/* 7. Honesty & Footer */}
-      <footer className="border-t border-[#362F26] bg-[#1E1A15]/60">
+      {/* 7. Honesty & Final CTA Footer */}
+      <footer className="border-t border-[#2E2C29] bg-[#1A1918]/60">
         <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-10 sm:px-6">
-          <div className="rounded-[4px] border border-[#362F26] bg-[#14110E] p-4 text-xs leading-relaxed text-[#A89E8C]">
-            <p className="font-semibold text-[#F1E9D8]">Disclosure &amp; Limits of Forecasts</p>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-[#2E2C29] bg-[#121110] p-6">
+            <div>
+              <p className="font-display text-lg font-semibold text-[#EDEBE6]">
+                See how the ledger behaves on a realistic distributor portfolio
+              </p>
+              <p className="mt-1 text-xs text-[#9C9890]">
+                Deterministic seeded data, no login required, zero database writes.
+              </p>
+            </div>
+            <Link
+              href="/demo"
+              className="rounded-[4px] bg-[#EDEBE6] px-5 py-2.5 text-sm font-semibold text-[#121110] hover:bg-[#DBD8D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
+            >
+              Try the live demo
+            </Link>
+          </div>
+
+          <div className="rounded-[4px] border border-[#2E2C29] bg-[#121110] p-4 text-xs leading-relaxed text-[#9C9890]">
+            <p className="font-semibold text-[#EDEBE6]">Disclosure &amp; Limits of Forecasts</p>
             <p className="mt-1">
               All numbers shown on the landing page and public{" "}
               <Link href="/demo" className="text-[#E8A317] underline">
@@ -452,24 +498,16 @@ export function LandingClient({ initialData }: LandingClientProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#A89E8C]">
+          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#9C9890]">
             <span>Dueflow · The Living Ledger</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link href="/demo" className="hover:text-[#F1E9D8]">
-                Live Demo
-              </Link>
-              <Link href="/login" className="hover:text-[#F1E9D8]">
-                Sign in
-              </Link>
-              <a
-                href="https://github.com/Atharvakadu24/DueFlow"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-[#F1E9D8]"
-              >
-                GitHub
-              </a>
-            </div>
+            <a
+              href="https://github.com/Atharvakadu24/DueFlow"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#EDEBE6]"
+            >
+              GitHub
+            </a>
           </div>
         </div>
       </footer>

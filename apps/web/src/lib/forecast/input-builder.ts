@@ -46,6 +46,7 @@ export interface DbBillRow {
   readonly due_date: string;
   readonly amount_paise: number;
   readonly status: string;
+  readonly vendor_name?: string;
 }
 
 export interface DbExpectedFlowRow {
@@ -54,6 +55,7 @@ export interface DbExpectedFlowRow {
   readonly expected_date: string;
   readonly amount_paise: number;
   readonly is_active: boolean;
+  readonly label?: string;
 }
 
 export interface BuiltForecastInputs {
