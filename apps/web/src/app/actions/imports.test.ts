@@ -255,4 +255,91 @@ describe("import server actions", () => {
       },
     });
   });
+
+  it("previewImportAction resolves payment customer_ref against active org customers and flags missing ones", async () => {
+    const csvText = [
+      "customer_ref,payment_date,amount,invoice_number,reference,notes",
+      "CUST-SYN-01,2026-12-20,50000,,UTR-1,On-account",
+    ].join("\n");
+
+    const buildClient = (customersData: Array<{ external_ref: string | null; name: string }>) => {
+      const rpcMock = vi.fn().mockResolvedValue({ error: null });
+      return {
+        rpcMock,
+        client: {
+          from: vi.fn((table: string) => {
+            if (table === "import_batches") {
+              return {
+                select: vi.fn(() => ({
+                  eq: vi.fn(() => ({
+                    eq: vi.fn(() => ({
+                      maybeSingle: vi.fn().mockResolvedValue({
+                        data: {
+                          id: batchId,
+                          org_id: orgId,
+                          entity_type: "payments",
+                          file_name: "payments.csv",
+                          storage_path: `${orgId}/${batchId}/payments.csv`,
+                          status: "pending",
+                        },
+                        error: null,
+                      }),
+                    })),
+                  })),
+                })),
+              };
+            }
+            return {
+              select: vi.fn(() => ({
+                eq: vi.fn().mockResolvedValue({ data: customersData, error: null }),
+              })),
+            };
+          }),
+          storage: {
+            from: vi.fn(() => ({
+              download: vi.fn().mockResolvedValue({
+                data: new Blob([csvText], { type: "text/csv" }),
+                error: null,
+              }),
+            })),
+          },
+          rpc: rpcMock,
+        },
+      };
+    };
+
+    // Case 1: customer exists in active org by external_ref
+    const found = buildClient([{ external_ref: "CUST-SYN-01", name: "Synthetic One" }]);
+    mockCreateSupabaseServerClient.mockResolvedValueOnce(found.client);
+    const okRes = await previewImportAction({ batchId });
+    expect(okRes.ok).toBe(true);
+    if (okRes.ok) {
+      expect(okRes.data.preview.validRows).toHaveLength(1);
+      expect(okRes.data.preview.invalidRows).toHaveLength(0);
+      expect(okRes.data.preview.mapping.customerRefOrName).toBe("customer_ref");
+    }
+    expect(found.rpcMock).toHaveBeenCalledWith(
+      "stage_import_preview",
+      expect.objectContaining({ p_valid_rows: 1, p_error_rows: 0 }),
+    );
+
+    // Case 2: customer missing in active org
+    const missing = buildClient([]);
+    mockCreateSupabaseServerClient.mockResolvedValueOnce(missing.client);
+    const missingRes = await previewImportAction({ batchId });
+    expect(missingRes.ok).toBe(true);
+    if (missingRes.ok) {
+      expect(missingRes.data.preview.validRows).toHaveLength(0);
+      expect(missingRes.data.preview.invalidRows).toEqual([
+        expect.objectContaining({
+          rowNumber: 2,
+          field: "customerRefOrName",
+        }),
+      ]);
+    }
+    expect(missing.rpcMock).toHaveBeenCalledWith(
+      "stage_import_preview",
+      expect.objectContaining({ p_valid_rows: 0, p_error_rows: 1 }),
+    );
+  });
 });

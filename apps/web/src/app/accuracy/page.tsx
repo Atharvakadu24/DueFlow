@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/shell/app-shell";
-import { formatInrFromPaise } from "@/components/forecast/runway-dashboard";
+import { formatHumanDate, formatInrFromPaise } from "@/lib/format";
 import { requireOrgContext } from "@/lib/auth/org-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -73,8 +73,8 @@ export default async function AccuracyPage() {
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {runs.map((r) => (
                   <tr key={String(r.id)}>
-                    <td className="px-4 py-3 font-mono text-slate-900 dark:text-[#E8EEF7]">
-                      {String(r.as_of_date)}
+                    <td className="px-4 py-3 font-mono text-[#1E1A16] dark:text-[#F1E9D8]">
+                      {formatHumanDate(String(r.as_of_date))}
                     </td>
                     <td className="px-4 py-3 text-slate-600 dark:text-[#8B98AE]">
                       {Number(r.horizon_days)}d

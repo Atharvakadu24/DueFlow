@@ -23,7 +23,7 @@ const FIELD_ALIASES: Readonly<
   Record<ImportEntityType, Readonly<Record<string, readonly string[]>>>
 > = {
   customers: {
-    externalRef: ["external_ref", "customer_code", "code", "ref", "id"],
+    externalRef: ["external_ref", "customer_ref", "customer_code", "code", "ref", "id"],
     name: ["name", "customer_name", "party_name", "company", "customer"],
     email: ["email", "email_address"],
     phone: ["phone", "mobile", "phone_number"],
@@ -75,6 +75,10 @@ function buildNormalizedHeaderMap(headers: readonly string[]): Map<string, strin
     normalizedToOriginal.set(normalized, trimmed);
   }
   return normalizedToOriginal;
+}
+
+export function getCanonicalFieldsForEntity(entityType: ImportEntityType): readonly string[] {
+  return Object.keys(FIELD_ALIASES[entityType]);
 }
 
 export function suggestColumnMapping(

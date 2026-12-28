@@ -185,4 +185,54 @@ describe("@dueflow/importer CSV, XLSX, limits, and duplicate detection", () => {
     expect(preview.validRows).toHaveLength(2);
     expect(preview.duplicateRowNumbers).toHaveLength(0);
   });
+
+  it("maps all six payment CSV headers and customer_ref on customer CSVs", async () => {
+    const paymentsCsv = new TextEncoder().encode(
+      [
+        "customer_ref,payment_date,amount,invoice_number,reference,notes",
+        "CUST-SYN-01,2026-12-20,50000,,UTR-SYN-01,On-account test",
+      ].join("\n"),
+    );
+
+    const paymentPreview = await parseAndValidateImportFile({
+      buffer: paymentsCsv,
+      fileName: "payments.csv",
+      entityType: "payments",
+    });
+
+    expect(paymentPreview.mapping).toEqual({
+      customerRefOrName: "customer_ref",
+      paymentDate: "payment_date",
+      amount: "amount",
+      invoiceNumber: "invoice_number",
+      reference: "reference",
+      notes: "notes",
+    });
+    expect(paymentPreview.validRows).toEqual([
+      {
+        rowNumber: 2,
+        customerRefOrName: "CUST-SYN-01",
+        paymentDate: "2026-12-20",
+        amountPaise: 5_000_000,
+        invoiceNumber: null,
+        reference: "UTR-SYN-01",
+        notes: "On-account test",
+      },
+    ]);
+    expect(paymentPreview.warnings).toHaveLength(1);
+
+    const customersCsv = new TextEncoder().encode(
+      ["customer_ref,name,credit_terms_days", "CUST-SYN-01,Synthetic One,30"].join("\n"),
+    );
+    const customerPreview = await parseAndValidateImportFile({
+      buffer: customersCsv,
+      fileName: "customers.csv",
+      entityType: "customers",
+    });
+    expect(customerPreview.mapping.externalRef).toBe("customer_ref");
+    expect(customerPreview.validRows[0]).toMatchObject({
+      externalRef: "CUST-SYN-01",
+      name: "Synthetic One",
+    });
+  });
 });

@@ -10,17 +10,10 @@ import {
   type DemoScenarioParams,
   type DemoSimulationOutput,
 } from "@/lib/demo/synthetic-demo";
+import { formatHumanDate, formatInrFromPaise } from "@/lib/format";
 
 interface DemoWorkbenchProps {
   readonly initialData: DemoSimulationOutput;
-}
-
-function formatInr(paise: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
 }
 
 export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
@@ -89,31 +82,31 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-[#E8EEF7]">
-      <header className="border-b border-slate-800/80 bg-[#070B14]/95">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+    <div className="min-h-screen bg-[#14110E] text-[#F1E9D8]">
+      <header className="border-b border-[#362F26] bg-[#14110E]">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="text-lg font-semibold tracking-tight text-[#E8EEF7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+              className="font-display text-lg font-semibold tracking-tight text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
               Dueflow
             </Link>
-            <span className="rounded-full border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-0.5 text-xs font-medium text-[#2DD4BF]">
-              Public Synthetic Demo
+            <span className="rounded-[2px] border border-[#E8A317]/50 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#E8A317]">
+              SYNTHETIC LEDGER DEMO
             </span>
           </div>
 
           <nav className="flex items-center gap-3" aria-label="Demo navigation">
             <Link
               href="/"
-              className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-[#E8EEF7] hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+              className="rounded-[4px] border border-[#362F26] px-3 py-1.5 text-sm text-[#F1E9D8] hover:border-[#A89E8C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
               Overview
             </Link>
             <Link
               href="/login"
-              className="rounded-lg bg-[#2DD4BF] px-3.5 py-1.5 text-sm font-semibold text-[#070B14] hover:bg-[#5EEAD4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+              className="rounded-[4px] bg-[#E8A317] px-3.5 py-1.5 text-sm font-semibold text-[#14110E] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
               Sign in
             </Link>
@@ -121,68 +114,74 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="rounded-xl border border-[#2DD4BF]/30 bg-[#0E1524] p-4 text-xs text-[#8B98AE]">
-          <span className="font-semibold text-[#E8EEF7]">Synthetic Data Disclosure:</span> This
+      <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-8 sm:px-6">
+        <div className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-4 text-xs text-[#A89E8C]">
+          <span className="font-semibold text-[#F1E9D8]">Synthetic Data Disclosure:</span> This
           sandbox uses a deterministic seeded synthetic ledger ({data.ledgerStats.customerCount}{" "}
           customers, {data.ledgerStats.invoiceCount} invoices, {data.ledgerStats.receiptCount}{" "}
           receipts). All calculations run locally in your browser via{" "}
-          <span className="font-mono text-[#E8EEF7]">@dueflow/engine</span> inside a Web Worker with
+          <span className="font-mono text-[#F1E9D8]">@dueflow/engine</span> inside a Web Worker with
           zero database writes.
         </div>
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-5">
-            <p className="text-xs text-[#8B98AE]">Opening Cash</p>
-            <p className="mt-1 text-2xl font-semibold text-[#E8EEF7]">
-              {formatInr(data.openingCashPaise)}
+        <section className="grid divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#1E1A15] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="p-5">
+            <p className="text-xs text-[#A89E8C]">Opening Cash</p>
+            <p className="mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+              {formatInrFromPaise(data.openingCashPaise)}
             </p>
-            <p className="mt-1 text-xs text-[#8B98AE]">As of {data.asOfDate}</p>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-5">
-            <p className="text-xs text-[#8B98AE]">Minimum Cash Buffer</p>
-            <p className="mt-1 text-2xl font-semibold text-[#E8EEF7]">
-              {formatInr(data.cashBufferPaise)}
-            </p>
-            <p className="mt-1 text-xs text-[#8B98AE]">
-              Open AR: {formatInr(data.totalOpenReceivablesPaise)}
+            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+              As of {formatHumanDate(data.asOfDate)}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-5">
-            <p className="text-xs text-[#8B98AE]">Buffer Breach Probability</p>
+          <div className="p-5">
+            <p className="text-xs text-[#A89E8C]">Minimum Cash Buffer</p>
+            <p className="mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+              {formatInrFromPaise(data.cashBufferPaise)}
+            </p>
+            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+              Open AR: {formatInrFromPaise(data.totalOpenReceivablesPaise)}
+            </p>
+          </div>
+          <div className="p-5">
+            <p className="text-xs text-[#A89E8C]">Shortfall Probability</p>
             <p
-              className={`mt-1 text-2xl font-semibold ${
-                data.horizonBreachProbability > 0.25 ? "text-[#F87171]" : "text-[#2DD4BF]"
+              className={`mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums ${
+                data.horizonBreachProbability > 0.25 ? "text-[#EF6A54]" : "text-[#8DBB76]"
               }`}
             >
               {(data.horizonBreachProbability * 100).toFixed(1)}%
             </p>
-            <p className="mt-1 text-xs text-[#8B98AE]">
-              {data.simulations.toLocaleString("en-IN")} simulations
+            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+              {data.simulations.toLocaleString("en-IN")} ink strokes
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-5">
-            <p className="text-xs text-[#8B98AE]">Expected Shortfall</p>
-            <p className="mt-1 text-2xl font-semibold text-[#E8EEF7]">
-              {formatInr(data.expectedShortfallPaise)}
+          <div className="p-5">
+            <p className="text-xs text-[#A89E8C]">Expected Shortfall</p>
+            <p className="mt-1 border-b-4 border-double border-[#362F26] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#F1E9D8]">
+              {formatInrFromPaise(data.expectedShortfallPaise)}
             </p>
-            <p className="mt-1 text-xs text-[#8B98AE]">
-              Scheduled bills: {formatInr(data.totalScheduledOutflowsPaise)}
+            <p className="mt-1.5 font-mono text-xs text-[#A89E8C]">
+              Bills: {formatInrFromPaise(data.totalScheduledOutflowsPaise)}
             </p>
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-800 bg-[#0E1524] p-5">
+        <section className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-base font-semibold text-[#E8EEF7]">Interactive Assumptions</h1>
+            <h1 className="font-display text-base font-semibold text-[#F1E9D8]">
+              Interactive Assumptions
+            </h1>
             {isComputing ? (
-              <span className="text-xs text-[#2DD4BF]">Recalculating in Web Worker...</span>
+              <span className="font-mono text-xs text-[#E8A317]">
+                Recalculating in Web Worker...
+              </span>
             ) : null}
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label htmlFor="demo-opening" className="block text-xs text-[#8B98AE]">
+              <label htmlFor="demo-opening" className="block text-xs text-[#A89E8C]">
                 Opening cash (₹)
               </label>
               <input
@@ -196,12 +195,12 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setOpeningInr(v);
                   applyControls({ openingCashPaise: v * 100 });
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-[#070B14] px-3 py-1.5 text-sm text-[#E8EEF7] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+                className="mt-1 w-full rounded-[4px] border border-[#362F26] bg-[#14110E] px-3 py-1.5 font-mono text-sm text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
               />
             </div>
 
             <div>
-              <label htmlFor="demo-buffer" className="block text-xs text-[#8B98AE]">
+              <label htmlFor="demo-buffer" className="block text-xs text-[#A89E8C]">
                 Cash buffer (₹)
               </label>
               <input
@@ -215,12 +214,12 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setBufferInr(v);
                   applyControls({ cashBufferPaise: v * 100 });
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-[#070B14] px-3 py-1.5 text-sm text-[#E8EEF7] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+                className="mt-1 w-full rounded-[4px] border border-[#362F26] bg-[#14110E] px-3 py-1.5 font-mono text-sm text-[#F1E9D8] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
               />
             </div>
 
             <div>
-              <label htmlFor="demo-delay" className="block text-xs text-[#8B98AE]">
+              <label htmlFor="demo-delay" className="block text-xs text-[#A89E8C]">
                 Biggest customer delay: +{extraDelayDays}d
               </label>
               <input
@@ -234,12 +233,12 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setExtraDelayDays(v);
                   applyControls({ biggestCustomerExtraDelayDays: v });
                 }}
-                className="mt-2.5 w-full accent-[#2DD4BF]"
+                className="mt-2.5 w-full accent-[#E8A317]"
               />
             </div>
 
             <div>
-              <label htmlFor="demo-prob" className="block text-xs text-[#8B98AE]">
+              <label htmlFor="demo-prob" className="block text-xs text-[#A89E8C]">
                 Chase success: {chaseSuccessPct}%
               </label>
               <input
@@ -254,12 +253,12 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setChaseSuccessPct(v);
                   applyControls({ chaseSuccessProbability: v / 100 });
                 }}
-                className="mt-2.5 w-full accent-[#2DD4BF]"
+                className="mt-2.5 w-full accent-[#E8A317]"
               />
             </div>
 
             <div>
-              <label htmlFor="demo-chase-days" className="block text-xs text-[#8B98AE]">
+              <label htmlFor="demo-chase-days" className="block text-xs text-[#A89E8C]">
                 Chase settles in: {chaseDays}d
               </label>
               <input
@@ -273,15 +272,15 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setChaseDays(v);
                   applyControls({ chasePaymentDays: v });
                 }}
-                className="mt-2.5 w-full accent-[#2DD4BF]"
+                className="mt-2.5 w-full accent-[#E8A317]"
               />
             </div>
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-800 bg-[#0E1524] p-6">
-          <h2 className="text-base font-semibold text-[#E8EEF7]">
-            8-Week Runway Projection (P10 / P50 / P90)
+        <section className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-6">
+          <h2 className="font-display text-base font-semibold text-[#F1E9D8]">
+            8-Week Cash Range (Bad Case / Likely / Good Case)
           </h2>
           <div className="mt-4">
             <DarkRunwayChart
@@ -295,23 +294,23 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
         {data.whatIfResult ? (
           <section
             aria-live="polite"
-            className="rounded-xl border border-[#2DD4BF]/50 bg-[#0E1524] p-5"
+            className="rounded-[4px] border border-[#8DBB76]/50 bg-[#1E1A15] p-5"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#2DD4BF]">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8DBB76]">
                   What-If Chase Simulation
                 </p>
-                <p className="mt-1 text-base font-semibold text-[#E8EEF7]">
+                <p className="mt-1 font-display text-base font-semibold text-[#F1E9D8]">
                   {data.whatIfResult.invoiceNumber} · {data.whatIfResult.customerName} (
-                  {formatInr(data.whatIfResult.outstandingPaise)})
+                  {formatInrFromPaise(data.whatIfResult.outstandingPaise)})
                 </p>
-                <p className="mt-1 text-xs text-[#8B98AE]">
+                <p className="mt-1 font-mono text-xs text-[#A89E8C]">
                   Baseline expected shortfall:{" "}
-                  {formatInr(data.whatIfResult.baselineExpectedShortfallPaise)} → Chased:{" "}
-                  {formatInr(data.whatIfResult.chasedExpectedShortfallPaise)} (
-                  <span className="font-semibold text-[#2DD4BF]">
-                    -{formatInr(data.whatIfResult.shortfallReductionPaise)}
+                  {formatInrFromPaise(data.whatIfResult.baselineExpectedShortfallPaise)} → Chased:{" "}
+                  {formatInrFromPaise(data.whatIfResult.chasedExpectedShortfallPaise)} (
+                  <span className="font-semibold text-[#8DBB76]">
+                    -{formatInrFromPaise(data.whatIfResult.shortfallReductionPaise)}
                   </span>
                   )
                 </p>
@@ -322,7 +321,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                   setWhatIfId(null);
                   applyControls({ whatIfInvoiceId: null });
                 }}
-                className="rounded-lg border border-slate-700 px-3 py-1 text-xs text-[#E8EEF7] hover:border-slate-500"
+                className="rounded-[4px] border border-[#362F26] px-3 py-1 text-xs text-[#F1E9D8] hover:border-[#A89E8C]"
               >
                 Clear
               </button>
@@ -330,18 +329,18 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
           </section>
         ) : null}
 
-        <section className="rounded-xl border border-slate-800 bg-[#0E1524] p-6">
-          <h2 className="text-base font-semibold text-[#E8EEF7]">
-            Prioritised Chase Recommendations
+        <section className="rounded-[4px] border border-[#362F26] bg-[#1E1A15] p-6">
+          <h2 className="font-display text-base font-semibold text-[#F1E9D8]">
+            Prioritised Chase Queue
           </h2>
-          <p className="mt-1 text-xs text-[#8B98AE]">
+          <p className="mt-1 text-xs text-[#A89E8C]">
             Ranked by expected shortfall reduction across Monte Carlo paths, not merely overdue
             days.
           </p>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 divide-y divide-[#362F26] rounded-[4px] border border-[#362F26] bg-[#14110E]">
             {data.chaseItems.length === 0 ? (
-              <p className="text-sm text-[#8B98AE]">
+              <p className="p-4 text-sm text-[#A89E8C]">
                 No shortfall reduction projected under current cash and buffer settings. Try
                 increasing the buffer or biggest-customer delay above.
               </p>
@@ -349,24 +348,31 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
               data.chaseItems.map((item) => (
                 <div
                   key={item.invoiceId}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#070B14] p-4"
+                  className="flex flex-wrap items-center justify-between gap-4 border-l-2 border-[#E8A317] p-4"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-[#2DD4BF]/20 px-2 py-0.5 text-xs font-semibold text-[#2DD4BF]">
+                      <span className="font-mono text-xs font-semibold text-[#E8A317]">
                         #{item.rank}
                       </span>
-                      <span className="truncate font-medium text-[#E8EEF7]">
+                      <span className="truncate font-medium text-[#F1E9D8]">
                         {item.customerName}
                       </span>
-                      <span className="font-mono text-xs text-[#8B98AE]">{item.invoiceNumber}</span>
+                      <span className="font-mono text-xs text-[#A89E8C]">{item.invoiceNumber}</span>
+                      {item.daysOverdue > 0 ? (
+                        <span className="rounded-[2px] border border-[#EF6A54]/50 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#EF6A54]">
+                          OVERDUE · {item.daysOverdue}D
+                        </span>
+                      ) : null}
                     </div>
-                    <p className="text-xs text-[#8B98AE]">
-                      Due {item.dueDate} · {item.daysOverdue}d overdue · Outstanding:{" "}
-                      <span className="text-[#E8EEF7]">{formatInr(item.outstandingPaise)}</span> ·
-                      Shortfall reduction:{" "}
-                      <span className="font-semibold text-[#2DD4BF]">
-                        {formatInr(item.marginalShortfallReductionPaise)}
+                    <p className="font-mono text-xs text-[#A89E8C]">
+                      Due {formatHumanDate(item.dueDate)} · Outstanding:{" "}
+                      <span className="text-[#F1E9D8]">
+                        {formatInrFromPaise(item.outstandingPaise)}
+                      </span>{" "}
+                      · Shortfall reduction:{" "}
+                      <span className="font-semibold text-[#8DBB76]">
+                        {formatInrFromPaise(item.marginalShortfallReductionPaise)}
                       </span>
                     </p>
                   </div>
@@ -395,7 +401,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                           body: draft.body,
                         });
                       }}
-                      className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-[#E8EEF7] hover:border-[#2DD4BF] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+                      className="rounded-[4px] border border-[#362F26] px-3 py-1.5 text-xs font-medium text-[#F1E9D8] hover:border-[#E8A317] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
                     >
                       Preview Draft
                     </button>
@@ -405,7 +411,7 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                         setWhatIfId(item.invoiceId);
                         applyControls({ whatIfInvoiceId: item.invoiceId });
                       }}
-                      className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-[#E8EEF7] hover:border-[#2DD4BF] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+                      className="rounded-[4px] bg-[#E8A317] px-3 py-1.5 text-xs font-semibold text-[#14110E] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[#E8A317]"
                     >
                       Evaluate What-If
                     </button>
@@ -419,26 +425,26 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
         {draftPreview ? (
           <section
             aria-live="polite"
-            className="rounded-xl border border-[#2DD4BF]/50 bg-[#0E1524] p-5"
+            className="rounded-[4px] border border-[#E8A317]/50 bg-[#1E1A15] p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded bg-[#2DD4BF]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2DD4BF]">
+              <span className="rounded-[2px] border border-[#E8A317]/50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#E8A317]">
                 DRAFT — MANDATORY HUMAN REVIEW ({draftPreview.invoiceNumber})
               </span>
               <button
                 type="button"
                 onClick={() => setDraftPreview(null)}
-                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-[#E8EEF7]"
+                className="rounded-[4px] border border-[#362F26] px-2.5 py-1 text-xs text-[#F1E9D8]"
               >
                 Dismiss
               </button>
             </div>
             {draftPreview.subject ? (
-              <p className="mt-3 text-xs font-medium text-[#E8EEF7]">
+              <p className="mt-3 text-xs font-medium text-[#F1E9D8]">
                 Subject: {draftPreview.subject}
               </p>
             ) : null}
-            <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-slate-800 bg-[#070B14] p-3 font-sans text-xs text-[#8B98AE]">
+            <pre className="mt-2 whitespace-pre-wrap rounded-[4px] border border-[#362F26] bg-[#14110E] p-3 font-sans text-xs text-[#A89E8C]">
               {draftPreview.body}
             </pre>
           </section>

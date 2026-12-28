@@ -40,18 +40,12 @@ export default async function SettingsPage() {
             </h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-500 dark:text-[#8B98AE]">Name</dt>
-                <dd className="font-medium text-slate-900 dark:text-[#E8EEF7]">{activeOrg.name}</dd>
+                <dt className="text-[#6B6155] dark:text-[#A89E8C]">Name</dt>
+                <dd className="font-medium text-[#1E1A16] dark:text-[#F1E9D8]">{activeOrg.name}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-500 dark:text-[#8B98AE]">Slug</dt>
-                <dd className="font-mono text-xs text-slate-700 dark:text-[#E8EEF7]">
-                  {activeOrg.slug}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-slate-500 dark:text-[#8B98AE]">Currency</dt>
-                <dd className="text-slate-900 dark:text-[#E8EEF7]">{activeOrg.currencyCode}</dd>
+                <dt className="text-[#6B6155] dark:text-[#A89E8C]">Currency</dt>
+                <dd className="text-[#1E1A16] dark:text-[#F1E9D8]">{activeOrg.currencyCode}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-slate-500 dark:text-[#8B98AE]">Minimum cash buffer</dt>

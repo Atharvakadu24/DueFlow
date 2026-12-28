@@ -173,6 +173,61 @@ export async function previewImportAction(input: {
     return { ok: false, error: mapOrgError(err, "Failed to parse uploaded file.") };
   }
 
+  if (
+    (batch.entity_type === "invoices" || batch.entity_type === "payments") &&
+    preview.validRows.length > 0
+  ) {
+    const { data: customerRows, error: customerError } = await supabase
+      .from("customers")
+      .select("external_ref, name")
+      .eq("org_id", orgContext.activeOrg.orgId);
+
+    if (customerError) {
+      return { ok: false, error: "Could not verify customers for the active organisation." };
+    }
+
+    const knownRefs = new Set<string>();
+    const knownNames = new Set<string>();
+    for (const row of customerRows ?? []) {
+      if (typeof row.external_ref === "string" && row.external_ref.trim().length > 0) {
+        knownRefs.add(row.external_ref.trim().toLowerCase());
+      }
+      if (typeof row.name === "string" && row.name.trim().length > 0) {
+        knownNames.add(row.name.trim().toLowerCase());
+      }
+    }
+
+    const resolvedValidRows: (typeof preview.validRows)[number][] = [];
+    const missingCustomerIssues: (typeof preview.invalidRows)[number][] = [];
+
+    for (const row of preview.validRows) {
+      if (!("customerRefOrName" in row)) {
+        resolvedValidRows.push(row);
+        continue;
+      }
+      const key = row.customerRefOrName.trim().toLowerCase();
+      if (knownRefs.has(key) || knownNames.has(key)) {
+        resolvedValidRows.push(row);
+      } else {
+        missingCustomerIssues.push({
+          rowNumber: row.rowNumber,
+          field: "customerRefOrName",
+          message: `Customer "${row.customerRefOrName}" not found in active organisation. Import or create the customer before committing.`,
+        });
+      }
+    }
+
+    if (missingCustomerIssues.length > 0) {
+      preview = {
+        ...preview,
+        validRows: resolvedValidRows,
+        invalidRows: [...preview.invalidRows, ...missingCustomerIssues].sort(
+          (a, b) => a.rowNumber - b.rowNumber,
+        ),
+      };
+    }
+  }
+
   const { error: stageError } = await supabase.rpc("stage_import_preview", {
     p_org_id: orgContext.activeOrg.orgId,
     p_batch_id: parsed.data.batchId,

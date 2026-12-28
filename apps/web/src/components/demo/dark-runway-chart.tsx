@@ -1,6 +1,7 @@
 "use client";
 
 import type { WeeklyForecastPoint } from "@dueflow/engine";
+import { formatCompactInr } from "@/lib/format";
 
 interface DarkRunwayChartProps {
   readonly openingCashPaise: number;
@@ -9,20 +10,6 @@ interface DarkRunwayChartProps {
   readonly samplePaths?: readonly (readonly number[])[];
   readonly animatePaths?: boolean;
   readonly isInView?: boolean;
-}
-
-export function formatInrCompact(paise: number): string {
-  const rupees = paise / 100;
-  if (Math.abs(rupees) >= 1_00_00_000) {
-    return `₹${(rupees / 1_00_00_000).toFixed(1)}Cr`;
-  }
-  if (Math.abs(rupees) >= 1_00_000) {
-    return `₹${(rupees / 1_00_000).toFixed(1)}L`;
-  }
-  if (Math.abs(rupees) >= 1_000) {
-    return `₹${(rupees / 1_000).toFixed(0)}k`;
-  }
-  return `₹${rupees.toFixed(0)}`;
 }
 
 export function DarkRunwayChart({
@@ -104,8 +91,20 @@ export function DarkRunwayChart({
         viewBox={`0 0 ${width} ${height}`}
         className="h-64 w-full min-w-[320px]"
         role="img"
-        aria-label="8-week cash runway projection showing P10 to P90 range and minimum cash buffer"
+        aria-label="8-week cash fan chart showing bad case (P10), likely (P50), and good case (P90)"
       >
+        <defs>
+          <pattern
+            id="carbon-marigold-hatch"
+            width="6"
+            height="6"
+            patternTransform="rotate(45 0 0)"
+            patternUnits="userSpaceOnUse"
+          >
+            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(232, 163, 23, 0.22)" strokeWidth="1.5" />
+          </pattern>
+        </defs>
+
         {yTicks.map((tick, i) => {
           const y = yFor(tick);
           return (
@@ -115,17 +114,25 @@ export function DarkRunwayChart({
                 x2={width - padRight}
                 y1={y}
                 y2={y}
-                stroke="#1E293B"
+                stroke="#362F26"
                 strokeWidth="1"
               />
-              <text x={padLeft - 8} y={y + 4} textAnchor="end" fill="#8B98AE" fontSize="11">
-                {formatInrCompact(tick)}
+              <text
+                x={padLeft - 8}
+                y={y + 4}
+                textAnchor="end"
+                fill="#A89E8C"
+                fontSize="11"
+                className="font-mono"
+              >
+                {formatCompactInr(tick)}
               </text>
             </g>
           );
         })}
 
-        <path d={bandPath} fill="rgba(45, 212, 191, 0.14)" />
+        <path d={bandPath} fill="url(#carbon-marigold-hatch)" />
+        <path d={bandPath} fill="rgba(232, 163, 23, 0.1)" />
 
         {samplePaths.map((path, sIdx) => {
           const d = path
@@ -139,9 +146,9 @@ export function DarkRunwayChart({
               key={sIdx}
               d={d}
               fill="none"
-              stroke="#2DD4BF"
+              stroke="#E8A317"
               strokeWidth="1"
-              strokeOpacity="0.28"
+              strokeOpacity="0.32"
               className={
                 animatePaths
                   ? `dueflow-path-animate ${isInView ? "" : "dueflow-path-paused"}`
@@ -156,7 +163,7 @@ export function DarkRunwayChart({
           x2={width - padRight}
           y1={bufferY}
           y2={bufferY}
-          stroke="#F59E0B"
+          stroke="#E8A317"
           strokeWidth="1.5"
           strokeDasharray="5 4"
         />
@@ -164,42 +171,50 @@ export function DarkRunwayChart({
         <path
           d={linePath((p) => p.p90)}
           fill="none"
-          stroke="#2DD4BF"
+          stroke="#8DBB76"
           strokeWidth="1.5"
           strokeDasharray="4 3"
-          strokeOpacity="0.8"
         />
-        <path d={linePath((p) => p.p50)} fill="none" stroke="#2DD4BF" strokeWidth="2.5" />
+        <path d={linePath((p) => p.p50)} fill="none" stroke="#F1E9D8" strokeWidth="2.5" />
         <path
           d={linePath((p) => p.p10)}
           fill="none"
-          stroke="#F87171"
+          stroke="#EF6A54"
           strokeWidth="1.5"
           strokeDasharray="4 3"
         />
 
         {points.map((p, idx) => (
           <g key={p.label}>
-            <circle cx={xFor(idx)} cy={yFor(p.p50)} r="3" fill="#2DD4BF" />
-            <text x={xFor(idx)} y={height - 8} textAnchor="middle" fill="#8B98AE" fontSize="11">
+            <circle cx={xFor(idx)} cy={yFor(p.p50)} r="3" fill="#F1E9D8" />
+            <text
+              x={xFor(idx)}
+              y={height - 8}
+              textAnchor="middle"
+              fill="#A89E8C"
+              fontSize="11"
+              className="font-mono"
+            >
               {p.label}
             </text>
           </g>
         ))}
       </svg>
 
-      <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#8B98AE]">
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#A89E8C]">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 bg-[#2DD4BF]" /> P50 (Median)
+          <span className="inline-block h-0.5 w-4 bg-[#F1E9D8]" /> Likely (P50)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#2DD4BF]" /> P90
+          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#8DBB76]" /> Good
+          case (P90)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#F87171]" /> P10
+          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#EF6A54]" /> Bad
+          case (P10)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#F59E0B]" /> Min
+          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#E8A317]" />{" "}
           Buffer
         </span>
       </div>

@@ -4,46 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, HelpCircle, RefreshCw } from "lucide-react";
 import { recordCashBalanceAction, refreshForecastAction } from "@/app/actions/forecast";
+import { formatCompactInr, formatHumanDate, formatInrFromPaise } from "@/lib/format";
 import type { ForecastViewModel, LoadForecastOutcome } from "@/lib/forecast/service";
+
+export { formatInrFromPaise };
 
 interface RunwayDashboardProps {
   readonly initialOutcome: LoadForecastOutcome;
   readonly canWriteAccounting: boolean;
-}
-
-export function formatInrFromPaise(paise: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
-}
-
-function formatCompactInr(paise: number): string {
-  const rupees = paise / 100;
-  if (Math.abs(rupees) >= 1_00_00_000) {
-    return `₹${(rupees / 1_00_00_000).toFixed(1)}Cr`;
-  }
-  if (Math.abs(rupees) >= 1_00_000) {
-    return `₹${(rupees / 1_00_000).toFixed(1)}L`;
-  }
-  if (Math.abs(rupees) >= 1_000) {
-    return `₹${(rupees / 1_000).toFixed(0)}k`;
-  }
-  return `₹${rupees.toFixed(0)}`;
-}
-
-function formatHumanDate(iso: string | null): string {
-  if (!iso) return "Not recorded";
-  const [y, m, d] = iso.split("-").map(Number);
-  if (!y || !m || !d) return iso;
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(dt);
 }
 
 function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewModel }) {
@@ -121,8 +89,27 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
           viewBox={`0 0 ${width} ${height}`}
           className="h-64 w-full min-w-[320px]"
           role="img"
-          aria-label="8-week P10, P50, and P90 cash projection chart"
+          aria-label="8-week cash fan chart showing bad case (P10), likely (P50), and good case (P90)"
         >
+          <defs>
+            <pattern
+              id="ledger-marigold-hatch"
+              width="6"
+              height="6"
+              patternTransform="rotate(45 0 0)"
+              patternUnits="userSpaceOnUse"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="6"
+                className="stroke-[#8A5A00]/20 dark:stroke-[#E8A317]/20"
+                strokeWidth="1.5"
+              />
+            </pattern>
+          </defs>
+
           {yTicks.map((tick, i) => {
             const y = yFor(tick);
             return (
@@ -132,14 +119,14 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
                   x2={width - padRight}
                   y1={y}
                   y2={y}
-                  className="stroke-slate-200 dark:stroke-slate-800"
+                  className="stroke-[#DDD3BF] dark:stroke-[#362F26]"
                   strokeWidth="1"
                 />
                 <text
                   x={padLeft - 8}
                   y={y + 4}
                   textAnchor="end"
-                  className="fill-slate-500 text-[11px] dark:fill-[#8B98AE]"
+                  className="fill-[#6B6155] font-mono text-[11px] dark:fill-[#A89E8C]"
                 >
                   {formatCompactInr(tick)}
                 </text>
@@ -147,14 +134,15 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
             );
           })}
 
-          <path d={bandPath} className="fill-teal-500/15 dark:fill-[#2DD4BF]/15" />
+          <path d={bandPath} fill="url(#ledger-marigold-hatch)" />
+          <path d={bandPath} className="fill-[#8A5A00]/10 dark:fill-[#E8A317]/10" />
 
           <line
             x1={padLeft}
             x2={width - padRight}
             y1={bufferY}
             y2={bufferY}
-            stroke="#D97706"
+            className="stroke-[#8A5A00] dark:stroke-[#E8A317]"
             strokeWidth="1.5"
             strokeDasharray="5 4"
           />
@@ -162,20 +150,20 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
           <path
             d={linePath((p) => p.p90)}
             fill="none"
-            className="stroke-teal-600 dark:stroke-[#2DD4BF]"
+            className="stroke-[#2F6B45] dark:stroke-[#8DBB76]"
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />
           <path
             d={linePath((p) => p.p50)}
             fill="none"
-            className="stroke-slate-900 dark:stroke-[#2DD4BF]"
+            className="stroke-[#1E1A16] dark:stroke-[#F1E9D8]"
             strokeWidth="2.5"
           />
           <path
             d={linePath((p) => p.p10)}
             fill="none"
-            stroke="#DC2626"
+            className="stroke-[#B3261E] dark:stroke-[#EF6A54]"
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />
@@ -186,7 +174,7 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
                 cx={xFor(idx)}
                 cy={yFor(p.p50)}
                 r={hoveredIdx === idx ? 5 : 3.5}
-                className="fill-slate-900 dark:fill-[#2DD4BF]"
+                className="fill-[#1E1A16] dark:fill-[#F1E9D8]"
               />
               <circle
                 cx={xFor(idx)}
@@ -195,7 +183,7 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
                 fill="transparent"
                 tabIndex={0}
                 role="button"
-                aria-label={`${p.label} (${formatHumanDate(p.date)}): median ${formatInrFromPaise(p.p50)}, P10 ${formatInrFromPaise(p.p10)}, P90 ${formatInrFromPaise(p.p90)}`}
+                aria-label={`${p.label} (${formatHumanDate(p.date)}): likely ${formatInrFromPaise(p.p50)}, bad case ${formatInrFromPaise(p.p10)}, good case ${formatInrFromPaise(p.p90)}`}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
                 onFocus={() => setHoveredIdx(idx)}
@@ -206,7 +194,7 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
                 x={xFor(idx)}
                 y={height - 8}
                 textAnchor="middle"
-                className="fill-slate-500 text-[11px] dark:fill-[#8B98AE]"
+                className="fill-[#6B6155] font-mono text-[11px] dark:fill-[#A89E8C]"
               >
                 {p.label}
               </text>
@@ -216,37 +204,37 @@ function RunwayProjectionChart({ forecast }: { readonly forecast: ForecastViewMo
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap gap-4 text-slate-600 dark:text-[#8B98AE]">
+        <div className="flex flex-wrap gap-4 text-[#6B6155] dark:text-[#A89E8C]">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-slate-900 dark:bg-[#2DD4BF]" /> P50 Median
+            <span className="inline-block h-0.5 w-4 bg-[#1E1A16] dark:bg-[#F1E9D8]" /> Likely (P50)
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-teal-600 dark:border-[#2DD4BF]" />{" "}
-            P90 Upside
+            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#2F6B45] dark:border-[#8DBB76]" />{" "}
+            Good case (P90)
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-red-600" /> P10
-            Downside
+            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#B3261E] dark:border-[#EF6A54]" />{" "}
+            Bad case (P10)
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-amber-600" />{" "}
-            Min Buffer
+            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#8A5A00] dark:border-[#E8A317]" />{" "}
+            Buffer
           </span>
         </div>
 
         {activePoint ? (
           <div
             aria-live="polite"
-            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#070B14] dark:text-[#E8EEF7]"
+            className="rounded-[4px] border border-[#DDD3BF] bg-[#F7F2E7] px-3 py-1.5 font-mono text-xs text-[#1E1A16] dark:border-[#362F26] dark:bg-[#14110E] dark:text-[#F1E9D8]"
           >
             <span className="font-semibold">{activePoint.label}</span> (
-            {formatHumanDate(activePoint.date)}): P10 {formatInrFromPaise(activePoint.p10)} ·{" "}
-            <span className="font-semibold">P50 {formatInrFromPaise(activePoint.p50)}</span> · P90{" "}
-            {formatInrFromPaise(activePoint.p90)}
+            {formatHumanDate(activePoint.date)}): Bad {formatInrFromPaise(activePoint.p10)} ·{" "}
+            <span className="font-semibold">Likely {formatInrFromPaise(activePoint.p50)}</span> ·
+            Good {formatInrFromPaise(activePoint.p90)}
           </div>
         ) : (
-          <span className="text-[11px] text-slate-500 dark:text-[#8B98AE]">
-            Hover or focus any week point for exact P10/P50/P90 values
+          <span className="text-[11px] text-[#6B6155] dark:text-[#A89E8C]">
+            Hover or focus any week point for bad / likely / good case values
           </span>
         )}
       </div>
@@ -291,19 +279,19 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
 
   if (outcome.status !== "ready") {
     return (
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/60 dark:bg-amber-950/30">
+      <section className="rounded-[4px] border border-[#B3261E]/40 bg-[#FFFCF5] p-6 dark:border-[#EF6A54]/40 dark:bg-[#1E1A15]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-base font-semibold text-amber-900 dark:text-amber-200">
+            <h1 className="font-display text-base font-semibold text-[#B3261E] dark:text-[#EF6A54]">
               {outcome.status === "stale_data" ? "Financial data updated" : "Forecast unavailable"}
             </h1>
-            <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">{outcome.message}</p>
+            <p className="mt-1 text-sm text-[#6B6155] dark:text-[#A89E8C]">{outcome.message}</p>
           </div>
           <button
             type="button"
             disabled={isRefreshing}
             onClick={handleRefresh}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+            className="rounded-[4px] bg-[#8A5A00] px-4 py-2 text-sm font-medium text-[#FFFCF5] hover:opacity-90 disabled:opacity-50 dark:bg-[#E8A317] dark:text-[#14110E]"
           >
             {isRefreshing ? "Refreshing..." : "Refresh Forecast"}
           </button>
@@ -314,22 +302,23 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
 
   const { forecast } = outcome;
   const breachPct = (forecast.horizonBreachProbability * 100).toFixed(1);
+  const firstRiskWeek = forecast.weeklyForecast.find((w) => w.breachProbability > 0.1);
   const headline = forecast.missingOpeningCash
-    ? "Record your opening cash balance to see an accurate 8-week runway."
+    ? "Record your opening cash balance to calculate your 8-week runway."
     : forecast.horizonBreachProbability === 0
-      ? `Cash stays above your ${formatInrFromPaise(forecast.cashBufferPaise)} buffer across all simulated paths.`
-      : forecast.horizonBreachProbability <= 0.25
-        ? `Low-to-moderate shortfall risk: ${breachPct}% chance of dipping below ${formatInrFromPaise(forecast.cashBufferPaise)}.`
-        : `Cash gap alert: ${breachPct}% chance of dipping below your ${formatInrFromPaise(forecast.cashBufferPaise)} buffer.`;
+      ? "You stay above your buffer for all 8 weeks."
+      : firstRiskWeek
+        ? `Risk of a shortfall in week ${firstRiskWeek.week} (${breachPct}% chance across 8 weeks).`
+        : `Cash gap risk: ${breachPct}% chance of dipping below your ${formatInrFromPaise(forecast.cashBufferPaise)} buffer.`;
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-start justify-between gap-4">
+      <section className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DDD3BF] pb-5 dark:border-[#362F26]">
         <div className="max-w-3xl space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-[#2DD4BF]">
-            8-Week Cash Runway · As of {formatHumanDate(forecast.asOfDate)}
+          <p className="font-mono text-xs uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
+            8-Week Cash Runway · {formatHumanDate(forecast.asOfDate)}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#E8EEF7]">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[#1E1A16] sm:text-3xl dark:text-[#F1E9D8]">
             {headline}
           </h1>
         </div>
@@ -338,7 +327,7 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
           type="button"
           disabled={isRefreshing}
           onClick={handleRefresh}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#E8EEF7] dark:hover:border-slate-500"
+          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] px-3.5 py-2 text-sm font-medium text-[#1E1A16] transition-colors hover:bg-[#F7F2E7] disabled:opacity-50 dark:border-[#362F26] dark:bg-[#1E1A15] dark:text-[#F1E9D8] dark:hover:bg-[#14110E]"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -349,16 +338,19 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
       </section>
 
       {forecast.warnings.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-          <p className="font-semibold">Input Warnings</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
+        <div className="rounded-[4px] border border-[#8A5A00]/40 bg-[#FFFCF5] p-4 text-sm text-[#1E1A16] dark:border-[#E8A317]/40 dark:bg-[#1E1A15] dark:text-[#F1E9D8]">
+          <p className="font-semibold text-[#8A5A00] dark:text-[#E8A317]">Ledger Input Notes</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-[#6B6155] dark:text-[#A89E8C]">
             {forecast.warnings.map((w, idx) => (
               <li key={idx}>{w}</li>
             ))}
           </ul>
           {forecast.openInvoiceCount === 0 ? (
             <p className="mt-2 text-xs">
-              <Link href="/imports" className="font-medium underline">
+              <Link
+                href="/imports"
+                className="font-semibold text-[#8A5A00] underline dark:text-[#E8A317]"
+              >
                 Import invoices, payments, or bills
               </Link>{" "}
               to populate receivables and payables.
@@ -367,68 +359,68 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
         </div>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">Cash now</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-[#E8EEF7]">
+      {/* Ruled 4-column ledger summary */}
+      <section className="grid divide-y divide-[#DDD3BF] rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-[#362F26] dark:border-[#362F26] dark:bg-[#1E1A15]">
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#6B6155] dark:text-[#A89E8C]">Cash now</p>
+          <p className="mt-1 border-b-4 border-double border-[#DDD3BF] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#1E1A16] dark:border-[#362F26] dark:text-[#F1E9D8]">
             {formatInrFromPaise(forecast.openingCashPaise)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
+          <p className="mt-1.5 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
             {forecast.missingOpeningCash
               ? "Not recorded"
               : `${formatHumanDate(forecast.cashAsOfDate)}${forecast.isCashBalanceStale ? " · Stale" : ""}`}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">Open receivables</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-[#E8EEF7]">
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#6B6155] dark:text-[#A89E8C]">Open receivables</p>
+          <p className="mt-1 border-b-4 border-double border-[#DDD3BF] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#1E1A16] dark:border-[#362F26] dark:text-[#F1E9D8]">
             {formatInrFromPaise(forecast.openReceivablesPaise)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
-            {forecast.openInvoiceCount} open invoice(s) · Buffer{" "}
-            {formatInrFromPaise(forecast.cashBufferPaise)}
+          <p className="mt-1.5 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
+            {forecast.openInvoiceCount} open · Buffer {formatInrFromPaise(forecast.cashBufferPaise)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#6B6155] dark:text-[#A89E8C]">
             Shortfall probability
           </p>
           <p
-            className={`mt-1 text-2xl font-semibold ${
+            className={`mt-1 border-b-4 border-double border-[#DDD3BF] pb-1 font-mono text-2xl font-semibold tabular-nums dark:border-[#362F26] ${
               forecast.horizonBreachProbability > 0.25
-                ? "text-red-700 dark:text-[#F87171]"
-                : "text-teal-700 dark:text-[#2DD4BF]"
+                ? "text-[#B3261E] dark:text-[#EF6A54]"
+                : "text-[#2F6B45] dark:text-[#8DBB76]"
             }`}
           >
             {breachPct}%
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
-            Across {forecast.simulations.toLocaleString("en-IN")} paths
+          <p className="mt-1.5 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
+            {forecast.simulations.toLocaleString("en-IN")} ink strokes
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-          <p className="text-xs font-medium text-slate-500 dark:text-[#8B98AE]">
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#6B6155] dark:text-[#A89E8C]">
             Expected shortfall
           </p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-[#E8EEF7]">
+          <p className="mt-1 border-b-4 border-double border-[#DDD3BF] pb-1 font-mono text-2xl font-semibold tabular-nums text-[#1E1A16] dark:border-[#362F26] dark:text-[#F1E9D8]">
             {formatInrFromPaise(forecast.expectedShortfallPaise)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-[#8B98AE]">
-            Scheduled bills: {formatInrFromPaise(forecast.openPayablesPaise)}
+          <p className="mt-1.5 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
+            Bills: {formatInrFromPaise(forecast.openPayablesPaise)}
           </p>
         </div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2 dark:border-slate-800 dark:bg-[#0E1524]">
+        <div className="rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-6 lg:col-span-2 dark:border-[#362F26] dark:bg-[#1E1A15]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-[#E8EEF7]">
-              Weekly Cash Projection (P10 / P50 / P90)
+            <h2 className="font-display text-base font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
+              8-Week Cash Range
             </h2>
-            <span className="text-xs text-slate-500 dark:text-[#8B98AE]">
+            <span className="font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
               {forecast.reusedFromCache ? "Cached run" : "Fresh simulation"}
             </span>
           </div>
@@ -437,15 +429,15 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
+        <div className="flex flex-col justify-between rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-6 dark:border-[#362F26] dark:bg-[#1E1A15]">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-[#E8EEF7]">
-                Top 3 Invoices to Chase
+            <div className="flex items-center justify-between border-b border-[#DDD3BF] pb-3 dark:border-[#362F26]">
+              <h2 className="font-display text-base font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
+                Top 3 to Chase
               </h2>
               <Link
                 href="/chase"
-                className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-[#2DD4BF]"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#8A5A00] hover:underline dark:text-[#E8A317]"
               >
                 <span>Full queue</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -453,35 +445,36 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
             </div>
 
             {forecast.topChaseInvoices.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-800 dark:text-[#8B98AE]">
+              <div className="rounded-[4px] border border-dashed border-[#DDD3BF] p-4 text-xs text-[#6B6155] dark:border-[#362F26] dark:text-[#A89E8C]">
                 {forecast.openInvoiceCount === 0
                   ? "No open invoices found. Import invoices to see collection priorities."
                   : "No shortfall reduction projected from chasing open invoices under current buffer settings."}
               </div>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-[#DDD3BF] dark:divide-[#362F26]">
                 {forecast.topChaseInvoices.map((inv, idx) => (
                   <li
                     key={inv.invoiceId}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#070B14]"
+                    className="border-l-2 border-[#8A5A00] py-3 pl-3 dark:border-[#E8A317]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-[#E8EEF7]">
+                      <span className="min-w-0 truncate text-sm font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
                         #{idx + 1} · {inv.customerName}
                       </span>
-                      <span className="shrink-0 font-mono text-xs text-slate-500 dark:text-[#8B98AE]">
-                        {inv.invoiceNumber}
-                      </span>
+                      {inv.daysOverdue > 0 ? (
+                        <span className="shrink-0 rounded-[2px] border border-[#B3261E]/50 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-[#B3261E] dark:border-[#EF6A54]/50 dark:text-[#EF6A54]">
+                          OVERDUE
+                        </span>
+                      ) : null}
                     </div>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-[#8B98AE]">
-                      {formatInrFromPaise(inv.outstandingPaise)} ·{" "}
+                    <p className="mt-1 font-mono text-xs text-[#6B6155] dark:text-[#A89E8C]">
+                      {inv.invoiceNumber} · {formatInrFromPaise(inv.outstandingPaise)} ·{" "}
                       {inv.daysOverdue > 0
                         ? `${inv.daysOverdue}d overdue`
                         : `Due ${formatHumanDate(inv.dueDate)}`}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-teal-700 dark:text-[#2DD4BF]">
-                      Est. shortfall reduction:{" "}
-                      {formatInrFromPaise(inv.marginalShortfallReductionPaise)}
+                    <p className="mt-1 font-mono text-xs font-medium text-[#2F6B45] dark:text-[#8DBB76]">
+                      Reduces shortfall: {formatInrFromPaise(inv.marginalShortfallReductionPaise)}
                     </p>
                   </li>
                 ))}
@@ -491,7 +484,7 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
 
           <Link
             href="/chase"
-            className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-[#2DD4BF] dark:text-[#070B14] dark:hover:bg-[#5EEAD4]"
+            className="mt-4 inline-flex w-full items-center justify-center rounded-[4px] bg-[#8A5A00] px-3 py-2 text-xs font-semibold text-[#FFFCF5] hover:opacity-90 dark:bg-[#E8A317] dark:text-[#14110E]"
           >
             Open Chase Queue
           </Link>
@@ -501,12 +494,12 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
       {canWriteAccounting ? (
         <form
           onSubmit={handleSaveCash}
-          className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]"
+          className="flex flex-wrap items-end gap-3 rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-5 dark:border-[#362F26] dark:bg-[#1E1A15]"
         >
           <div>
             <label
               htmlFor="opening-cash-inr"
-              className="block text-xs font-medium text-slate-700 dark:text-[#8B98AE]"
+              className="block text-xs font-medium text-[#6B6155] dark:text-[#A89E8C]"
             >
               Record or update today&apos;s opening cash (INR)
             </label>
@@ -518,37 +511,37 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
               value={cashInput}
               disabled={isSavingCash}
               onChange={(e) => setCashInput(e.target.value)}
-              className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-[#070B14] dark:text-[#E8EEF7]"
+              className="mt-1 rounded-[4px] border border-[#DDD3BF] bg-[#F7F2E7] px-3 py-1.5 font-mono text-sm text-[#1E1A16] dark:border-[#362F26] dark:bg-[#14110E] dark:text-[#F1E9D8]"
             />
           </div>
           <button
             type="submit"
             disabled={isSavingCash || !cashInput.trim()}
-            className="rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-[#2DD4BF] dark:text-[#070B14]"
+            className="rounded-[4px] bg-[#1E1A16] px-4 py-1.5 text-sm font-medium text-[#FFFCF5] hover:opacity-90 disabled:opacity-50 dark:bg-[#E8A317] dark:text-[#14110E]"
           >
             {isSavingCash ? "Saving..." : "Save Balance"}
           </button>
           {cashMessage ? (
-            <span className="text-xs text-teal-700 dark:text-[#2DD4BF]">{cashMessage}</span>
+            <span className="text-xs text-[#2F6B45] dark:text-[#8DBB76]">{cashMessage}</span>
           ) : null}
           {cashError ? (
-            <span className="text-xs text-red-700 dark:text-[#F87171]">{cashError}</span>
+            <span className="text-xs text-[#B3261E] dark:text-[#EF6A54]">{cashError}</span>
           ) : null}
         </form>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-[#0E1524] dark:text-[#8B98AE]">
+        <div className="rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-4 text-xs text-[#6B6155] dark:border-[#362F26] dark:bg-[#1E1A15] dark:text-[#A89E8C]">
           Read-only <span className="font-semibold">viewer</span> mode: contact an owner or accounts
           member to update the opening cash balance.
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <details className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-          <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-900 dark:text-[#E8EEF7]">
-            <HelpCircle className="h-4 w-4 text-teal-700 dark:text-[#2DD4BF]" aria-hidden="true" />
-            <span>How calculated?</span>
+        <details className="rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-5 dark:border-[#362F26] dark:bg-[#1E1A15]">
+          <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
+            <HelpCircle className="h-4 w-4 text-[#8A5A00] dark:text-[#E8A317]" aria-hidden="true" />
+            <span>How is this calculated?</span>
           </summary>
-          <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-[#8B98AE]">
+          <p className="mt-3 text-xs leading-relaxed text-[#6B6155] dark:text-[#A89E8C]">
             Dueflow estimates each customer&apos;s payment delay distribution using a
             recency-weighted Kaplan–Meier survival curve (180-day half-life) blended with your
             business-wide curve (empirical Bayes shrinkage k = 5). It then simulates{" "}
@@ -559,33 +552,37 @@ export function RunwayDashboard({ initialOutcome, canWriteAccounting }: RunwayDa
           </p>
         </details>
 
-        <details className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0E1524]">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-900 dark:text-[#E8EEF7]">
+        <details className="rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] p-5 dark:border-[#362F26] dark:bg-[#1E1A15]">
+          <summary className="cursor-pointer text-sm font-semibold text-[#1E1A16] dark:text-[#F1E9D8]">
             Weekly breakdown (Weeks 1–8)
           </summary>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
-              <thead className="bg-slate-50 text-slate-600 dark:bg-[#070B14] dark:text-[#8B98AE]">
+          <div className="mt-3 overflow-x-auto rounded-[4px] border border-[#DDD3BF] dark:border-[#362F26]">
+            <table className="min-w-full divide-y divide-[#DDD3BF] text-left text-xs dark:divide-[#362F26]">
+              <thead className="bg-[#F7F2E7] text-[#6B6155] dark:bg-[#14110E] dark:text-[#A89E8C]">
                 <tr>
                   <th className="px-3 py-2 font-medium">Week</th>
                   <th className="px-3 py-2 font-medium">Date</th>
-                  <th className="px-3 py-2 font-medium">P10</th>
-                  <th className="px-3 py-2 font-medium">P50</th>
-                  <th className="px-3 py-2 font-medium">P90</th>
-                  <th className="px-3 py-2 font-medium">Breach</th>
+                  <th className="px-3 py-2 text-right font-medium">Bad (P10)</th>
+                  <th className="px-3 py-2 text-right font-medium">Likely (P50)</th>
+                  <th className="px-3 py-2 text-right font-medium">Good (P90)</th>
+                  <th className="px-3 py-2 text-right font-medium">Breach</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-[#DDD3BF] dark:divide-[#362F26]">
                 {forecast.weeklyForecast.map((w) => (
                   <tr key={w.week}>
-                    <td className="px-3 py-2 font-medium">W{w.week}</td>
+                    <td className="px-3 py-2 font-mono font-medium">W{w.week}</td>
                     <td className="px-3 py-2 font-mono">{formatHumanDate(w.date)}</td>
-                    <td className="px-3 py-2 font-mono">{formatInrFromPaise(w.p10BalancePaise)}</td>
-                    <td className="px-3 py-2 font-mono font-semibold">
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {formatInrFromPaise(w.p10BalancePaise)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">
                       {formatInrFromPaise(w.p50BalancePaise)}
                     </td>
-                    <td className="px-3 py-2 font-mono">{formatInrFromPaise(w.p90BalancePaise)}</td>
-                    <td className="px-3 py-2 font-mono">
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {formatInrFromPaise(w.p90BalancePaise)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
                       {(w.breachProbability * 100).toFixed(1)}%
                     </td>
                   </tr>

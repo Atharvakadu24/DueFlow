@@ -1,6 +1,7 @@
 import { RunwayDashboard } from "@/components/forecast/runway-dashboard";
 import { AppShell } from "@/components/shell/app-shell";
 import { hasMinimumRole, requireOrgContext } from "@/lib/auth/org-context";
+import { formatHumanDate } from "@/lib/format";
 import { loadAndRunOrgForecastWithClient } from "@/lib/forecast/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ export default async function DashboardPage() {
 
   const freshnessLabel =
     forecastOutcome.status === "ready"
-      ? `Runway as of ${forecastOutcome.forecast.asOfDate} · Data v${forecastOutcome.forecast.dataVersion}`
+      ? `Runway as of ${formatHumanDate(forecastOutcome.forecast.asOfDate)}`
       : "Runway forecast";
 
   return (

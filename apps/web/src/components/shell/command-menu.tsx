@@ -12,11 +12,11 @@ interface CommandItem {
 }
 
 const COMMAND_ITEMS: readonly CommandItem[] = [
-  { id: "runway", label: "Runway Dashboard", section: "Workspace", href: "/dashboard" },
-  { id: "chase", label: "Invoice Chase Queue", section: "Workspace", href: "/chase" },
-  { id: "customers", label: "Customers", section: "Workspace", href: "/customers" },
-  { id: "imports", label: "Import Financial Data", section: "Workspace", href: "/imports" },
-  { id: "accuracy", label: "Forecast History & Accuracy", section: "Workspace", href: "/accuracy" },
+  { id: "runway", label: "Runway Dashboard", section: "Ledger", href: "/dashboard" },
+  { id: "chase", label: "Invoice Chase Queue", section: "Ledger", href: "/chase" },
+  { id: "customers", label: "Customers", section: "Ledger", href: "/customers" },
+  { id: "imports", label: "Import Financial Data", section: "Ledger", href: "/imports" },
+  { id: "accuracy", label: "Forecast History & Accuracy", section: "Ledger", href: "/accuracy" },
   { id: "settings", label: "Organisation Settings", section: "Workspace", href: "/settings" },
   {
     id: "new-org",
@@ -85,29 +85,29 @@ export function CommandMenu() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open command menu (Ctrl+K)"
-        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-[#0E1524] dark:text-[#8B98AE] dark:hover:border-slate-500 dark:focus-visible:outline-[#2DD4BF]"
+        className="inline-flex items-center gap-2 rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] px-3 py-1.5 text-xs text-[#6B6155] transition-colors hover:bg-[#F7F2E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A5A00] dark:border-[#362F26] dark:bg-[#1E1A15] dark:text-[#A89E8C] dark:hover:bg-[#14110E] dark:focus-visible:outline-[#E8A317]"
       >
         <Search className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">Jump to...</span>
-        <kbd className="hidden rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline dark:border-slate-700 dark:text-[#8B98AE]">
-          ⌘K
+        <kbd className="hidden rounded-[2px] border border-[#DDD3BF] px-1.5 py-0.5 font-mono text-[10px] text-[#6B6155] sm:inline dark:border-[#362F26] dark:text-[#A89E8C]">
+          Ctrl+K
         </kbd>
       </button>
 
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 px-4 pt-20 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-[#14110E]/60 px-4 pt-20"
           role="dialog"
           aria-modal="true"
           aria-label="Command menu"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-[#0E1524]"
+            className="w-full max-w-lg overflow-hidden rounded-[4px] border border-[#DDD3BF] bg-[#FFFCF5] dark:border-[#362F26] dark:bg-[#1E1A15]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center border-b border-slate-200 px-3 dark:border-slate-800">
-              <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            <div className="flex items-center border-b border-[#DDD3BF] px-3 dark:border-[#362F26]">
+              <Search className="h-4 w-4 text-[#6B6155] dark:text-[#A89E8C]" aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="text"
@@ -119,21 +119,24 @@ export function CommandMenu() {
                 onKeyDown={handleInputKeyDown}
                 placeholder="Search pages and actions..."
                 aria-label="Search pages and actions"
-                className="w-full bg-transparent px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-[#E8EEF7] dark:placeholder:text-[#8B98AE]"
+                className="w-full bg-transparent px-3 py-3 text-sm text-[#1E1A16] placeholder:text-[#6B6155] focus:outline-none dark:text-[#F1E9D8] dark:placeholder:text-[#A89E8C]"
               />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close command menu"
-                className="rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-[#E8EEF7]"
+                className="rounded-[4px] p-1 text-[#6B6155] hover:text-[#1E1A16] dark:text-[#A89E8C] dark:hover:text-[#F1E9D8]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <ul className="max-h-72 overflow-y-auto p-2" role="listbox">
+            <ul
+              className="max-h-72 overflow-y-auto divide-y divide-[#DDD3BF]/60 p-1 dark:divide-[#362F26]/60"
+              role="listbox"
+            >
               {filtered.length === 0 ? (
-                <li className="px-3 py-6 text-center text-xs text-slate-500 dark:text-[#8B98AE]">
+                <li className="px-3 py-6 text-center text-xs text-[#6B6155] dark:text-[#A89E8C]">
                   No matching commands.
                 </li>
               ) : (
@@ -143,14 +146,14 @@ export function CommandMenu() {
                       type="button"
                       onClick={() => navigateTo(item.href)}
                       onMouseEnter={() => setActiveIndex(idx)}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                      className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors ${
                         idx === activeIndex
-                          ? "bg-teal-50 text-teal-900 dark:bg-[#2DD4BF]/15 dark:text-[#2DD4BF]"
-                          : "text-slate-700 hover:bg-slate-100 dark:text-[#E8EEF7] dark:hover:bg-slate-800/60"
+                          ? "border-l-2 border-[#8A5A00] bg-[#F7F2E7] font-medium text-[#1E1A16] dark:border-[#E8A317] dark:bg-[#14110E] dark:text-[#F1E9D8]"
+                          : "text-[#6B6155] hover:bg-[#F7F2E7]/60 dark:text-[#A89E8C] dark:hover:bg-[#14110E]/60"
                       }`}
                     >
                       <span>{item.label}</span>
-                      <span className="text-xs text-slate-400 dark:text-[#8B98AE]">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#6B6155] dark:text-[#A89E8C]">
                         {item.section}
                       </span>
                     </button>

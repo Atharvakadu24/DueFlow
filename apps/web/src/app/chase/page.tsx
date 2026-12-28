@@ -2,6 +2,7 @@ import { ChaseQueueClient } from "@/components/chase/chase-queue";
 import { AppShell } from "@/components/shell/app-shell";
 import { hasMinimumRole, requireOrgContext } from "@/lib/auth/org-context";
 import { loadOrgChaseQueueWithClient } from "@/lib/chase/service";
+import { formatHumanDate } from "@/lib/format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function ChaseQueuePage() {
       userEmail={user.email}
       freshnessLabel={
         outcome.status === "ready"
-          ? `${outcome.queue.totalEligibleOpenInvoices} open invoice(s) · As of ${outcome.queue.asOfDate}`
+          ? `${outcome.queue.totalEligibleOpenInvoices} open invoice(s) · ${formatHumanDate(outcome.queue.asOfDate)}`
           : "Collection queue"
       }
     >

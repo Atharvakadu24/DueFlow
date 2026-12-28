@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { ImportEntityType, ImportPreviewResult } from "@dueflow/importer";
+import {
+  getCanonicalFieldsForEntity,
+  type ImportEntityType,
+  type ImportPreviewResult,
+} from "@dueflow/importer";
 import {
   commitImportAction,
   createImportUploadAction,
@@ -163,7 +167,15 @@ export function ImportWorkbench() {
               id="import-entity"
               value={entityType}
               disabled={isBusy}
-              onChange={(e) => setEntityType(e.target.value as ImportEntityType)}
+              onChange={(e) => {
+                setEntityType(e.target.value as ImportEntityType);
+                setPreview(null);
+                setMapping({});
+                setBatchId(null);
+                setConfirmed(false);
+                setCommitResult(null);
+                setError(null);
+              }}
               className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
             >
               {ENTITY_OPTIONS.map((opt) => (
@@ -186,7 +198,15 @@ export function ImportWorkbench() {
               type="file"
               accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={isBusy}
-              onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                setSelectedFile(e.target.files?.[0] ?? null);
+                setPreview(null);
+                setMapping({});
+                setBatchId(null);
+                setConfirmed(false);
+                setCommitResult(null);
+                setError(null);
+              }}
               className="mt-1.5 block w-full text-sm text-neutral-700 file:mr-3 file:rounded-lg file:border file:border-neutral-300 file:bg-neutral-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-neutral-800 hover:file:bg-neutral-100"
             />
           </div>
@@ -271,32 +291,35 @@ export function ImportWorkbench() {
           <div>
             <h3 className="text-sm font-semibold text-neutral-900">Column mapping</h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
-              {Object.entries(mapping).map(([canonicalField, selectedHeader]) => (
-                <div key={canonicalField}>
-                  <label
-                    htmlFor={`map-${canonicalField}`}
-                    className="block text-xs font-medium text-neutral-600"
-                  >
-                    {canonicalField}
-                  </label>
-                  <select
-                    id={`map-${canonicalField}`}
-                    value={selectedHeader}
-                    disabled={isBusy}
-                    onChange={(e) =>
-                      setMapping((prev) => ({ ...prev, [canonicalField]: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900"
-                  >
-                    <option value="">(Unmapped)</option>
-                    {preview.headers.map((header) => (
-                      <option key={header} value={header}>
-                        {header}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+              {getCanonicalFieldsForEntity(preview.entityType).map((canonicalField) => {
+                const selectedHeader = mapping[canonicalField] ?? "";
+                return (
+                  <div key={`${batchId ?? "preview"}-${canonicalField}`}>
+                    <label
+                      htmlFor={`map-${canonicalField}`}
+                      className="block text-xs font-medium text-neutral-600"
+                    >
+                      {canonicalField}
+                    </label>
+                    <select
+                      id={`map-${canonicalField}`}
+                      value={selectedHeader}
+                      disabled={isBusy}
+                      onChange={(e) =>
+                        setMapping((prev) => ({ ...prev, [canonicalField]: e.target.value }))
+                      }
+                      className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900"
+                    >
+                      <option value="">(Unmapped)</option>
+                      {preview.headers.map((header) => (
+                        <option key={header} value={header}>
+                          {header}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
