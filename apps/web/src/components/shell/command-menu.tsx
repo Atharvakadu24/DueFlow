@@ -14,6 +14,7 @@ interface CommandItem {
 const COMMAND_ITEMS: readonly CommandItem[] = [
   { id: "runway", label: "Runway Dashboard", section: "Ledger", href: "/dashboard" },
   { id: "chase", label: "Invoice Chase Queue", section: "Ledger", href: "/chase" },
+  { id: "money-out", label: "Money Out (Bills & Outflows)", section: "Ledger", href: "/money-out" },
   { id: "customers", label: "Customers", section: "Ledger", href: "/customers" },
   { id: "imports", label: "Import Financial Data", section: "Ledger", href: "/imports" },
   { id: "accuracy", label: "Forecast History & Accuracy", section: "Ledger", href: "/accuracy" },

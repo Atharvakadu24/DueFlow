@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   ListChecks,
   LogOut,
+  Receipt,
   Settings,
   Users,
 } from "lucide-react";
@@ -28,10 +29,11 @@ interface AppShellProps {
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Runway", shortLabel: "Runway", icon: Activity },
   { href: "/chase", label: "Chase queue", shortLabel: "Chase", icon: ListChecks },
-  { href: "/customers", label: "Customers", shortLabel: "Customers", icon: Users },
-  { href: "/imports", label: "Imports", shortLabel: "Imports", icon: FileSpreadsheet },
-  { href: "/accuracy", label: "Accuracy", shortLabel: "Accuracy", icon: BarChart3 },
-  { href: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
+  { href: "/money-out", label: "Money out", shortLabel: "Bills", icon: Receipt },
+  { href: "/customers", label: "Customers", shortLabel: "Clients", icon: Users },
+  { href: "/imports", label: "Imports", shortLabel: "Import", icon: FileSpreadsheet },
+  { href: "/accuracy", label: "Accuracy", shortLabel: "Audit", icon: BarChart3 },
+  { href: "/settings", label: "Settings", shortLabel: "Setup", icon: Settings },
 ] as const;
 
 export function AppShell({
@@ -176,7 +178,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -185,14 +187,15 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+              aria-label={item.label}
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10px] leading-tight font-medium transition-colors ${
                 isActive
                   ? "border-t-2 border-[#171614] text-[#171614] dark:border-[#EDEBE6] dark:text-[#EDEBE6]"
                   : "text-[#66625B] dark:text-[#9C9890]"
               }`}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span className="truncate">{item.shortLabel}</span>
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="max-w-full truncate">{item.shortLabel}</span>
             </Link>
           );
         })}
