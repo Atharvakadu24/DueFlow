@@ -36,6 +36,21 @@ export {
   evaluateSurvivalAtDelay,
 } from "./survival";
 export {
+  classifyBankTransaction,
+  matchBankTransaction,
+  type BankClassificationResult,
+  type BankMatchCandidate,
+  type BankMatchCandidateKind,
+  type BankMatchConfidence,
+  type BankTransactionClassification,
+  type BankTransactionMatchResult,
+  type ReconcileBankTransactionInput,
+  type ReconcileCustomerInput,
+  type ReconcileExistingPaymentInput,
+  type ReconcileOpenInvoiceInput,
+  type SuggestedInvoiceAllocation,
+} from "./reconcile";
+export {
   EngineValidationError,
   type BlendOptions,
   type BlendedSurvivalCurve,

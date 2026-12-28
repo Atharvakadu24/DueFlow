@@ -24,3 +24,13 @@ export {
   validateImportTable,
 } from "./validate";
 export { parseXlsxBuffer } from "./xlsx";
+export {
+  getBankStatementCanonicalFields,
+  parseAndValidateBankStatementFile,
+  suggestBankStatementMapping,
+  validateBankStatementTable,
+  type BankSignedAmountConvention,
+  type BankStatementPreviewResult,
+  type BankStatementRow,
+  type BankTransactionDirection,
+} from "./bank-statement";
