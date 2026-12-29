@@ -55,7 +55,17 @@ select throws_ok(
       repeat('a', 64),
       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/f1111111-1111-1111-1111-111111111111/stmt.csv',
       'csv',
-      '[{"row_number":1,"txn_date":"2026-12-21","description":"NEFT APEX","direction":"credit","amount_paise":100000,"classification":"customer_receipt_candidate","txn_fingerprint":"' || repeat('1', 64) || '"}]'::jsonb
+      jsonb_build_array(
+        jsonb_build_object(
+          'row_number', 1,
+          'txn_date', '2026-12-21',
+          'description', 'NEFT APEX',
+          'direction', 'credit',
+          'amount_paise', 100000,
+          'classification', 'customer_receipt_candidate',
+          'txn_fingerprint', repeat('1', 64)
+        )
+      )
     )
   $$,
   '42501',
