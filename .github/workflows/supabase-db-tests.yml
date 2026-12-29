@@ -124,12 +124,20 @@ jobs:
         run: |
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/02_import_commit.test.sql
 
+      - name: Execute — 04_bank_reconciliation.test.sql (pgTAP)
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGOPTIONS: "-c search_path=public,extensions"
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/04_bank_reconciliation.test.sql
+
       - name: Cleanup check — verify no synthetic test records persisted
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          LEFTOVER_ORGS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select count(*) from public.organisations where slug in ('org-alpha', 'org-beta', 'gamma-works', 'import-org', 'other-org');")"
+          LEFTOVER_ORGS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select count(*) from public.organisations where slug in ('org-alpha', 'org-beta', 'gamma-works', 'import-org', 'other-org', 'rec-org-a', 'rec-org-b');")"
           if [ "$LEFTOVER_ORGS" != "0" ]; then
             echo "::error::Unexpected synthetic test organisations remained after rollback ($LEFTOVER_ORGS)."
             exit 1
