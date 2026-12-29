@@ -12,6 +12,7 @@ import {
   LogOut,
   Receipt,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
 } from "lucide-react";
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { href: "/money-out", label: "Money out", shortLabel: "Bills", icon: Receipt },
   { href: "/reconcile", label: "Reconcile", shortLabel: "Match", icon: ArrowLeftRight },
   { href: "/scenarios", label: "Scenarios", shortLabel: "What-if", icon: SlidersHorizontal },
+  { href: "/credit", label: "Credit check", shortLabel: "Credit", icon: ShieldCheck },
   { href: "/customers", label: "Customers", shortLabel: "Clients", icon: Users },
   { href: "/imports", label: "Imports", shortLabel: "Import", icon: FileSpreadsheet },
   { href: "/accuracy", label: "Accuracy", shortLabel: "Audit", icon: BarChart3 },

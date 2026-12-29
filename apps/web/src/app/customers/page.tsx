@@ -83,6 +83,7 @@ export default async function CustomersPage() {
                   <th className="px-4 py-3 font-medium">Terms</th>
                   <th className="px-4 py-3 text-right font-medium">Open Invoices</th>
                   <th className="px-4 py-3 text-right font-medium">Open Balance</th>
+                  <th className="px-4 py-3 text-right font-medium">Credit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DBD8D0] dark:divide-[#2E2C29]">
@@ -107,6 +108,14 @@ export default async function CustomersPage() {
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[#171614] dark:text-[#EDEBE6]">
                         {formatInrFromPaise(stats.outstanding)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href={`/credit?customerId=${String(c.id)}`}
+                          className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1 text-xs font-medium text-[#171614] hover:border-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:border-[#EDEBE6]"
+                        >
+                          Check credit
+                        </Link>
                       </td>
                     </tr>
                   );

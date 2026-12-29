@@ -72,6 +72,7 @@ export interface BuiltForecastInputs {
   readonly openPayablesPaise: number;
   readonly businessPaidInvoiceCount: number;
   readonly customerPaidInvoiceCounts: Readonly<Record<string, number>>;
+  readonly observations: readonly InvoiceObservationInput[];
   readonly warnings: readonly string[];
 }
 
@@ -346,6 +347,7 @@ export function buildForecastInputs(params: {
     openPayablesPaise,
     businessPaidInvoiceCount: businessCurve.paidInvoiceCount,
     customerPaidInvoiceCounts,
+    observations,
     warnings,
   };
 }
