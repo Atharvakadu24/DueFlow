@@ -185,7 +185,7 @@ select is(
       jsonb_build_object(
         'row_number', 1, 'txn_date', '2026-12-21', 'description', 'ORG B CREDIT',
         'direction', 'credit', 'amount_paise', 5000,
-        'classification', 'unknown', 'txn_fingerprint', repeat('1', 64)
+        'classification', 'unclassified', 'txn_fingerprint', repeat('1', 64)
       )
     )
   )->>'row_count')::integer,
