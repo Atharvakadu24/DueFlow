@@ -115,7 +115,9 @@ export async function loadReconciliationMatchingContext(
     supabase.from("customers").select("id, name, external_ref").eq("org_id", orgId),
     supabase
       .from("invoice_balances")
-      .select("id, invoice_number, customer_id, issue_date, due_date, outstanding_paise, status")
+      .select(
+        "invoice_id, invoice_number, customer_id, issue_date, due_date, outstanding_paise, status",
+      )
       .eq("org_id", orgId)
       .not("status", "in", '("void","paid")'),
     supabase
@@ -157,7 +159,7 @@ export async function loadReconciliationMatchingContext(
 
   const openInvoices: ReconcileOpenInvoiceInput[] = (invoicesRes.data ?? [])
     .map((row) => ({
-      invoiceId: String(row.id),
+      invoiceId: String(row.invoice_id),
       invoiceNumber: String(row.invoice_number),
       customerId: String(row.customer_id),
       issueDate: String(row.issue_date),

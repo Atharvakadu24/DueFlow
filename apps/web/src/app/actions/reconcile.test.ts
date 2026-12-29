@@ -155,7 +155,7 @@ describe("reconcile server actions", () => {
       not: vi.fn().mockResolvedValue({
         data: [
           {
-            id: INV_1,
+            invoice_id: INV_1,
             invoice_number: "INV-101",
             customer_id: CUST_1,
             issue_date: "2026-12-01",

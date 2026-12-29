@@ -1,7 +1,7 @@
 -- Dueflow Phase 2 Feature 1 (Batch 2): pgTAP Tests for Bank Reconciliation Schema, RLS & Atomic RPCs
 
 begin;
-select plan(29);
+select plan(30);
 
 insert into auth.users (id, email)
 values
@@ -28,15 +28,19 @@ values
   ('c1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'CUST-R1', 'Apex Traders'),
   ('c2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'CUST-R2', 'Beta Foods');
 
-insert into public.invoices (id, org_id, customer_id, invoice_number, issue_date, due_date, amount_paise, status)
+insert into public.invoices (id, org_id, customer_id, invoice_number, issue_date, due_date, amount_paise, voided_at, void_reason)
 values
-  ('d1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-R101', '2026-12-01', '2026-12-10', 100000, 'open'),
-  ('d2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-R102', '2026-12-05', '2026-12-15', 150000, 'open'),
-  ('d3333333-3333-3333-3333-333333333333', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2222222-2222-2222-2222-222222222222', 'INV-R201', '2026-12-20', '2026-12-30', 50000, 'open');
+  ('d4444444-4444-4444-8444-444444444444', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-R-VOID', '2026-12-01', '2026-12-10', 50000, now(), 'Voided test invoice');
 
-insert into public.payments (id, org_id, customer_id, amount_paise, payment_date, reference, method)
+insert into public.invoices (id, org_id, customer_id, invoice_number, issue_date, due_date, amount_paise)
 values
-  ('e1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2222222-2222-2222-2222-222222222222', 50000, '2026-12-21', 'UTR-EXIST-500', 'neft');
+  ('d1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-R101', '2026-12-01', '2026-12-10', 100000),
+  ('d2222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1111111-1111-1111-1111-111111111111', 'INV-R102', '2026-12-05', '2026-12-15', 150000),
+  ('d3333333-3333-3333-3333-333333333333', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2222222-2222-2222-2222-222222222222', 'INV-R201', '2026-12-20', '2026-12-30', 50000);
+
+insert into public.payments (id, org_id, customer_id, amount_paise, payment_date, reference)
+values
+  ('e1111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2222222-2222-2222-2222-222222222222', 50000, '2026-12-21', 'UTR-EXIST-500');
 
 set local role authenticated;
 
@@ -229,7 +233,7 @@ select is(
 );
 
 select is(
-  (select outstanding_paise from public.invoice_balances where id = 'd1111111-1111-1111-1111-111111111111'),
+  (select outstanding_paise from public.invoice_balances where invoice_id = 'd1111111-1111-1111-1111-111111111111'),
   0::bigint,
   'invoice balance becomes 0 after full allocation'
 );
@@ -265,7 +269,7 @@ select is(
 );
 
 select is(
-  (select outstanding_paise from public.invoice_balances where id = 'd2222222-2222-2222-2222-222222222222'),
+  (select outstanding_paise from public.invoice_balances where invoice_id = 'd2222222-2222-2222-2222-222222222222'),
   50000::bigint,
   'INV-R102 remaining balance is 50000 after partial FIFO allocation'
 );
@@ -475,7 +479,23 @@ select throws_ok(
   'rejects allocation exceeding invoice outstanding balance'
 );
 
--- 22. Failed confirmations rolled back without leaving orphan payments (seed + row 1 + row 2 = 3 payments)
+-- 22. Voided invoice allocation rejected
+select throws_ok(
+  $$
+    select public.confirm_bank_reconciliation(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      (select id from public.bank_transactions where statement_id = 'f3333333-3333-3333-3333-333333333333' and row_number = 1),
+      'record_payment_allocate',
+      'c1111111-1111-1111-1111-111111111111',
+      '[{"invoice_id":"d4444444-4444-4444-8444-444444444444","amount_paise":50000}]'::jsonb
+    )
+  $$,
+  '22023',
+  null,
+  'rejects allocation to a voided invoice'
+);
+
+-- 23. Failed confirmations rolled back without leaving orphan payments (seed + row 1 + row 2 = 3 payments)
 select is(
   (select count(*)::integer from public.payments where org_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
   3,
