@@ -1,7 +1,11 @@
 "use server";
 
 import { createHash, randomUUID } from "node:crypto";
-import { ImporterError, parseAndValidateBankStatementFile } from "@dueflow/importer";
+import {
+  ImporterError,
+  parseAndValidateBankStatementFile,
+  type BankStatementPreviewResult,
+} from "@dueflow/importer";
 import { OrgAuthorizationError, requireOrgContext } from "@/lib/auth/org-context";
 import {
   buildOrgStoragePath,
@@ -12,8 +16,10 @@ import {
   confirmBankReconciliationSchema,
   createBankStatementUploadSchema,
   listBankTransactionsSchema,
+  previewBankStatementSchema,
   stageBankStatementSchema,
   type BankReconciliationAction,
+  type SignedAmountConvention,
 } from "@/lib/reconcile/schemas";
 import {
   buildStagedBankTransactions,
@@ -31,6 +37,13 @@ export interface CreatedBankStatementUpload {
   readonly storagePath: string;
   readonly signedUrl: string;
   readonly token: string;
+}
+
+export interface PreviewBankStatementResponse {
+  readonly statementId: string;
+  readonly fileName: string;
+  readonly sourceType: "csv" | "xlsx";
+  readonly preview: BankStatementPreviewResult;
 }
 
 export interface StagedBankStatementResponse {
@@ -141,6 +154,75 @@ export async function createBankStatementUploadAction(input: {
   }
 }
 
+export async function previewBankStatementAction(input: {
+  statementId: string;
+  storagePath: string;
+  fileName: string;
+  fileHashSha256: string;
+  columnMapping?: Record<string, string>;
+  signedAmountConvention?: SignedAmountConvention;
+}): Promise<ActionResult<PreviewBankStatementResponse>> {
+  try {
+    const orgContext = await requireOrgContext({ allowedRoles: ["owner", "accounts"] });
+    const parsed = previewBankStatementSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? "Invalid bank statement preview request",
+      };
+    }
+
+    if (!isOrgOwnedStoragePath(orgContext.activeOrg.orgId, parsed.data.storagePath)) {
+      return { ok: false, error: "Invalid organisation storage path" };
+    }
+
+    const expectedPrefix = `${orgContext.activeOrg.orgId}/${parsed.data.statementId}/`;
+    if (!parsed.data.storagePath.startsWith(expectedPrefix)) {
+      return { ok: false, error: "Storage path does not match statement ID" };
+    }
+
+    const supabase = await createSupabaseServerClient();
+    const { data: fileBlob, error: downloadError } = await supabase.storage
+      .from("imports")
+      .download(parsed.data.storagePath);
+
+    if (downloadError || !fileBlob) {
+      return {
+        ok: false,
+        error: downloadError?.message ?? "Unable to download uploaded bank statement",
+      };
+    }
+
+    const buffer = new Uint8Array(await fileBlob.arrayBuffer());
+    const actualHash = createHash("sha256").update(buffer).digest("hex");
+    if (actualHash !== parsed.data.fileHashSha256) {
+      return {
+        ok: false,
+        error: "Uploaded bank statement file hash does not match expected SHA-256 digest",
+      };
+    }
+
+    const preview = await parseAndValidateBankStatementFile({
+      buffer,
+      fileName: parsed.data.fileName,
+      mapping: parsed.data.columnMapping,
+      signedAmountConvention: parsed.data.signedAmountConvention,
+    });
+
+    return {
+      ok: true,
+      data: {
+        statementId: parsed.data.statementId,
+        fileName: parsed.data.fileName,
+        sourceType: preview.format,
+        preview,
+      },
+    };
+  } catch (error) {
+    return { ok: false, error: formatError(error, "Unable to preview bank statement") };
+  }
+}
+
 export async function stageBankStatementAction(input: {
   statementId: string;
   storagePath: string;
@@ -148,6 +230,7 @@ export async function stageBankStatementAction(input: {
   fileHashSha256: string;
   sourceType: "csv" | "xlsx";
   columnMapping?: Record<string, string>;
+  signedAmountConvention?: SignedAmountConvention;
 }): Promise<ActionResult<StagedBankStatementResponse>> {
   try {
     const orgContext = await requireOrgContext({ allowedRoles: ["owner", "accounts"] });
@@ -193,6 +276,7 @@ export async function stageBankStatementAction(input: {
       buffer,
       fileName: parsed.data.fileName,
       mapping: parsed.data.columnMapping,
+      signedAmountConvention: parsed.data.signedAmountConvention,
     });
 
     if (preview.validRows.length === 0) {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  ArrowLeftRight,
   BarChart3,
   FileSpreadsheet,
   ListChecks,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Runway", shortLabel: "Runway", icon: Activity },
   { href: "/chase", label: "Chase queue", shortLabel: "Chase", icon: ListChecks },
   { href: "/money-out", label: "Money out", shortLabel: "Bills", icon: Receipt },
+  { href: "/reconcile", label: "Reconcile", shortLabel: "Match", icon: ArrowLeftRight },
   { href: "/customers", label: "Customers", shortLabel: "Clients", icon: Users },
   { href: "/imports", label: "Imports", shortLabel: "Import", icon: FileSpreadsheet },
   { href: "/accuracy", label: "Accuracy", shortLabel: "Audit", icon: BarChart3 },
@@ -178,7 +180,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-8 border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

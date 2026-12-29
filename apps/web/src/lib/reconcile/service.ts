@@ -1,6 +1,7 @@
 import {
   matchBankTransaction,
   type BankTransactionClassification,
+  type BankTransactionMatchResult,
   type ReconcileCustomerInput,
   type ReconcileExistingPaymentInput,
   type ReconcileOpenInvoiceInput,
@@ -24,6 +25,17 @@ export interface BankStatementSummary {
   readonly rowCount: number;
   readonly uploadedBy: string;
   readonly createdAt: string;
+  readonly minTxnDate: string | null;
+  readonly maxTxnDate: string | null;
+}
+
+export interface ReconciliationOverview {
+  readonly statementsUploaded: number;
+  readonly totalTransactions: number;
+  readonly matchedTransactions: number;
+  readonly unmatchedTransactions: number;
+  readonly potentialDuplicates: number;
+  readonly requiringReview: number;
 }
 
 export interface BankTransactionRecord {
@@ -250,18 +262,116 @@ export async function listBankStatements(
     throw new Error(`Failed to list bank statements: ${error.message}`);
   }
 
-  return (data ?? []).map((row) => ({
-    id: String(row.id),
-    orgId: String(row.org_id),
-    fileName: String(row.file_name),
-    fileHashSha256: String(row.file_hash_sha256),
-    storagePath: String(row.storage_path),
-    sourceType: row.source_type === "xlsx" ? "xlsx" : "csv",
-    status: row.status as BankStatementSummary["status"],
-    rowCount: Number(row.row_count),
-    uploadedBy: String(row.uploaded_by),
-    createdAt: String(row.created_at),
-  }));
+  const statementRows = data ?? [];
+  const statementIds = statementRows.map((row) => String(row.id));
+  const dateRanges = new Map<string, { min: string; max: string }>();
+
+  if (statementIds.length > 0) {
+    const { data: txnDates, error: dateError } = await supabase
+      .from("bank_transactions")
+      .select("statement_id, txn_date")
+      .eq("org_id", orgId)
+      .in("statement_id", statementIds);
+
+    if (dateError) {
+      throw new Error(`Failed to load statement date ranges: ${dateError.message}`);
+    }
+
+    for (const row of txnDates ?? []) {
+      const stmtId = String(row.statement_id);
+      const txnDate = String(row.txn_date);
+      const existing = dateRanges.get(stmtId);
+      if (!existing) {
+        dateRanges.set(stmtId, { min: txnDate, max: txnDate });
+      } else {
+        if (txnDate < existing.min) existing.min = txnDate;
+        if (txnDate > existing.max) existing.max = txnDate;
+      }
+    }
+  }
+
+  return statementRows.map((row) => {
+    const id = String(row.id);
+    const range = dateRanges.get(id);
+    return {
+      id,
+      orgId: String(row.org_id),
+      fileName: String(row.file_name),
+      fileHashSha256: String(row.file_hash_sha256),
+      storagePath: String(row.storage_path),
+      sourceType: row.source_type === "xlsx" ? "xlsx" : "csv",
+      status: row.status as BankStatementSummary["status"],
+      rowCount: Number(row.row_count),
+      uploadedBy: String(row.uploaded_by),
+      createdAt: String(row.created_at),
+      minTxnDate: range?.min ?? null,
+      maxTxnDate: range?.max ?? null,
+    };
+  });
+}
+
+export function computeReconciliationOverview(
+  statements: readonly BankStatementSummary[],
+  transactions: readonly BankTransactionRecord[],
+): ReconciliationOverview {
+  let matchedTransactions = 0;
+  let unmatchedTransactions = 0;
+  let potentialDuplicates = 0;
+  let requiringReview = 0;
+
+  for (const txn of transactions) {
+    if (txn.reconciliationStatus === "confirmed") {
+      matchedTransactions += 1;
+    } else if (txn.reconciliationStatus === "unmatched") {
+      unmatchedTransactions += 1;
+      requiringReview += 1;
+    } else if (txn.reconciliationStatus === "suggested") {
+      requiringReview += 1;
+    }
+
+    if (txn.possibleDuplicate) {
+      potentialDuplicates += 1;
+    }
+  }
+
+  return {
+    statementsUploaded: statements.length,
+    totalTransactions: transactions.length,
+    matchedTransactions,
+    unmatchedTransactions,
+    potentialDuplicates,
+    requiringReview,
+  };
+}
+
+export function computeTransactionMatchCandidates(
+  transactions: readonly BankTransactionRecord[],
+  context: ReconciliationMatchingContext,
+): Record<string, BankTransactionMatchResult> {
+  const results: Record<string, BankTransactionMatchResult> = {};
+
+  for (const txn of transactions) {
+    if (txn.reconciliationStatus === "confirmed" || txn.reconciliationStatus === "ignored") {
+      continue;
+    }
+
+    results[txn.id] = matchBankTransaction({
+      transaction: {
+        id: txn.id,
+        txnDate: txn.txnDate,
+        description: txn.description,
+        reference: txn.reference,
+        direction: txn.direction,
+        amountPaise: txn.amountPaise,
+        classification: txn.classification,
+      },
+      customers: context.customers,
+      openInvoices: context.openInvoices,
+      existingPayments: context.existingPayments,
+    });
+  }
+
+  return results;
 }
 
 export async function listBankTransactionsWithDuplicateFlags(

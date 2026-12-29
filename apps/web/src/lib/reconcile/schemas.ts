@@ -27,6 +27,13 @@ export const bankTransactionStatusSchema = z.enum([
 
 export type BankTransactionStatus = z.infer<typeof bankTransactionStatusSchema>;
 
+export const signedAmountConventionSchema = z.enum([
+  "positive_credit_negative_debit",
+  "positive_debit_negative_credit",
+]);
+
+export type SignedAmountConvention = z.infer<typeof signedAmountConventionSchema>;
+
 export const createBankStatementUploadSchema = z.object({
   fileName: z.string().trim().min(1, "File name is required").max(255, "File name is too long"),
   fileSizeBytes: z
@@ -38,6 +45,15 @@ export const createBankStatementUploadSchema = z.object({
   fileHashSha256: sha256HexSchema,
 });
 
+export const previewBankStatementSchema = z.object({
+  statementId: importUuidSchema,
+  storagePath: z.string().trim().min(1, "Storage path is required"),
+  fileName: z.string().trim().min(1).max(255),
+  fileHashSha256: sha256HexSchema,
+  columnMapping: z.record(z.string(), z.string()).optional(),
+  signedAmountConvention: signedAmountConventionSchema.optional(),
+});
+
 export const stageBankStatementSchema = z.object({
   statementId: importUuidSchema,
   storagePath: z.string().trim().min(1, "Storage path is required"),
@@ -45,6 +61,7 @@ export const stageBankStatementSchema = z.object({
   fileHashSha256: sha256HexSchema,
   sourceType: z.enum(["csv", "xlsx"]),
   columnMapping: z.record(z.string(), z.string()).optional(),
+  signedAmountConvention: signedAmountConventionSchema.optional(),
 });
 
 export const bankAllocationItemSchema = z.object({
