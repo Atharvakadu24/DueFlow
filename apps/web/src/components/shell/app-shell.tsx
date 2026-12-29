@@ -12,6 +12,7 @@ import {
   LogOut,
   Receipt,
   Settings,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import { signOutAction, switchOrganisationAction } from "@/app/actions/auth";
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
   { href: "/chase", label: "Chase queue", shortLabel: "Chase", icon: ListChecks },
   { href: "/money-out", label: "Money out", shortLabel: "Bills", icon: Receipt },
   { href: "/reconcile", label: "Reconcile", shortLabel: "Match", icon: ArrowLeftRight },
+  { href: "/scenarios", label: "Scenarios", shortLabel: "What-if", icon: SlidersHorizontal },
   { href: "/customers", label: "Customers", shortLabel: "Clients", icon: Users },
   { href: "/imports", label: "Imports", shortLabel: "Import", icon: FileSpreadsheet },
   { href: "/accuracy", label: "Accuracy", shortLabel: "Audit", icon: BarChart3 },
@@ -180,7 +182,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-8 border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch overflow-x-auto border-t border-[#DBD8D0] bg-[#FCFBF8] lg:hidden dark:border-[#2E2C29] dark:bg-[#1A1918]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -190,7 +192,7 @@ export function AppShell({
               key={item.href}
               href={item.href}
               aria-label={item.label}
-              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10px] leading-tight font-medium transition-colors ${
+              className={`flex min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] leading-tight font-medium transition-colors ${
                 isActive
                   ? "border-t-2 border-[#171614] text-[#171614] dark:border-[#EDEBE6] dark:text-[#EDEBE6]"
                   : "text-[#66625B] dark:text-[#9C9890]"

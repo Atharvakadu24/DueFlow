@@ -8,6 +8,7 @@ const PROTECTED_PREFIXES = [
   "/chase",
   "/money-out",
   "/reconcile",
+  "/scenarios",
   "/imports",
   "/customers",
   "/accuracy",
