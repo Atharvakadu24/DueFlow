@@ -43,9 +43,48 @@
   animation: dueflow-fade-up 200ms ease-out;
 }
 
+@keyframes dueflow-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.dueflow-float {
+  animation: dueflow-float 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.dueflow-card-enter {
+  animation: dueflow-fade-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes dueflow-signal-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.dueflow-signal-pulse {
+  animation: dueflow-signal-pulse 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dueflow-path-animate,
-  .dueflow-enter {
+  .dueflow-enter,
+  .dueflow-float,
+  .dueflow-card-enter,
+  .dueflow-signal-pulse {
     animation: none;
     stroke-dasharray: none;
     stroke-dashoffset: 0;

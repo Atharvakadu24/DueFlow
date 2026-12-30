@@ -20,22 +20,22 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
   const isSignIn = mode === "signin";
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] p-8 dark:border-[#2E2C29] dark:bg-[#1A1918]">
-      <div className="mb-6 border-b border-[#DBD8D0] pb-4 dark:border-[#2E2C29]">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
+    <div className="w-full rounded-[4px] border border-[#DBD8D0] border-t-2 border-t-[#171614] bg-[#FCFBF8] p-7 shadow-[0_1px_3px_rgba(23,22,20,0.06),0_18px_40px_-18px_rgba(23,22,20,0.14)] sm:p-10 dark:border-[#2E2C29] dark:border-t-[#EDEBE6] dark:bg-[#1A1918] dark:shadow-none">
+      <div className="mb-7 border-b border-[#DBD8D0] pb-5 dark:border-[#2E2C29]">
+        <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#8A5A00] dark:text-[#E8A317]">
           Dueflow Ledger
         </p>
-        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#171614] dark:text-[#EDEBE6]">
+        <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[#171614] sm:text-3xl dark:text-[#EDEBE6]">
           {isSignIn ? "Sign in to Dueflow" : "Create your Dueflow account"}
-        </h1>
-        <p className="mt-1 text-sm text-[#66625B] dark:text-[#9C9890]">
+        </h2>
+        <p className="mt-1.5 text-sm text-[#66625B] sm:text-base dark:text-[#9C9890]">
           {isSignIn
             ? "Access your organisation's cash-flow forecast."
             : "Start managing receivables and cash-flow risk."}
         </p>
       </div>
 
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="space-y-5">
         {redirectTo ? <input type="hidden" name="redirectTo" value={redirectTo} /> : null}
 
         <div>
@@ -51,7 +51,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
             type="email"
             required
             autoComplete="email"
-            className="mt-1 block w-full rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3 py-2 text-sm text-[#171614] placeholder:text-[#66625B]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]/60 dark:focus:border-[#E8A317]"
+            className="mt-1.5 block w-full rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3.5 py-2.5 text-base text-[#171614] transition-colors placeholder:text-[#66625B]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]/60 dark:focus:border-[#E8A317]"
             placeholder="you@company.com"
           />
         </div>
@@ -70,7 +70,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
             required
             minLength={8}
             autoComplete={isSignIn ? "current-password" : "new-password"}
-            className="mt-1 block w-full rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3 py-2 text-sm text-[#171614] placeholder:text-[#66625B]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]/60 dark:focus:border-[#E8A317]"
+            className="mt-1.5 block w-full rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3.5 py-2.5 text-base text-[#171614] transition-colors placeholder:text-[#66625B]/70 focus:border-[#8A5A00] focus:outline-none dark:border-[#2E2C29] dark:bg-[#121110] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]/60 dark:focus:border-[#E8A317]"
             placeholder="At least 8 characters"
           />
         </div>
@@ -96,7 +96,7 @@ export function AuthForm({ mode, action, redirectTo }: AuthFormProps) {
         <button
           type="submit"
           disabled={isPending}
-          className="w-full rounded-[4px] bg-[#171614] px-4 py-2.5 text-sm font-semibold text-[#FCFBF8] transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#EDEBE6] dark:text-[#121110] dark:focus-visible:outline-[#EDEBE6]"
+          className="w-full rounded-[4px] bg-[#171614] px-4 py-3 text-base font-semibold text-[#FCFBF8] transition-all duration-150 hover:opacity-90 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#EDEBE6] dark:text-[#121110] dark:focus-visible:outline-[#EDEBE6]"
         >
           {isPending
             ? isSignIn
