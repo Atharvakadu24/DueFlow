@@ -18,6 +18,17 @@ const PROTECTED_PREFIXES = [
 const AUTH_PAGES = ["/login", "/signup"];
 
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  const pathname = request.nextUrl.pathname;
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  const isAuthPage = AUTH_PAGES.includes(pathname);
+
+  // Skip Supabase Auth network round-trip on public routes (e.g. /, /demo).
+  if (!isProtected && !isAuthPage) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
   const { url, publishableKey } = getSupabasePublicEnv();
 
@@ -42,12 +53,6 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-  const isAuthPage = AUTH_PAGES.includes(pathname);
 
   if (!user && isProtected) {
     const loginUrl = request.nextUrl.clone();

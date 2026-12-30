@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type {
   BankTransactionMatchResult,
@@ -72,7 +72,7 @@ function StatusBadge({
 
 export function ReconcileWorkspace({
   statements,
-  transactions,
+  transactions: initialTransactions,
   overview,
   matchResultsByTxnId,
   customers,
@@ -81,7 +81,14 @@ export function ReconcileWorkspace({
   canEdit,
 }: ReconcileWorkspaceProps) {
   const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [transactions, setTransactions] =
+    useState<readonly BankTransactionRecord[]>(initialTransactions);
   const [showUpload, setShowUpload] = useState(statements.length === 0);
+
+  useEffect(() => {
+    setTransactions(initialTransactions);
+  }, [initialTransactions]);
   const [selectedStatementId, setSelectedStatementId] = useState<string>("all");
   const [activeFilter, setActiveFilter] = useState<ReconcileFilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -177,7 +184,9 @@ export function ReconcileWorkspace({
           canEdit={canEdit}
           onStaged={() => {
             setShowUpload(false);
-            router.refresh();
+            startTransition(() => {
+              router.refresh();
+            });
           }}
         />
       ) : null}
@@ -445,8 +454,23 @@ export function ReconcileWorkspace({
           openInvoices={openInvoices}
           existingPayments={existingPayments}
           canEdit={canEdit}
-          onConfirmed={() => {
-            router.refresh();
+          onConfirmed={(result) => {
+            setTransactions((prev) =>
+              prev.map((txn) =>
+                txn.id === result.transactionId
+                  ? {
+                      ...txn,
+                      reconciliationStatus: result.status,
+                      actionTaken: result.actionTaken,
+                      matchedPaymentId: result.paymentId,
+                      matchedInvoiceIds: result.matchedInvoiceIds,
+                    }
+                  : txn,
+              ),
+            );
+            startTransition(() => {
+              router.refresh();
+            });
           }}
         />
       </div>

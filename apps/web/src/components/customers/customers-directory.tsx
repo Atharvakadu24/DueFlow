@@ -58,10 +58,20 @@ export function CustomersDirectory({ customers, initialCustomerId }: CustomersDi
     customers.find((c) => c.id === initialCustomerId)?.id ?? customers[0]?.id ?? "",
   );
   const [showInvoices, setShowInvoices] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredCustomers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) => c.name.toLowerCase().includes(q) || (c.externalRef ?? "").toLowerCase().includes(q),
+    );
+  }, [customers, searchQuery]);
 
   const selected = useMemo(
-    () => customers.find((c) => c.id === selectedId) ?? customers[0] ?? null,
-    [customers, selectedId],
+    () =>
+      customers.find((c) => c.id === selectedId) ?? filteredCustomers[0] ?? customers[0] ?? null,
+    [customers, filteredCustomers, selectedId],
   );
 
   if (customers.length === 0) {
@@ -247,72 +257,88 @@ export function CustomersDirectory({ customers, initialCustomerId }: CustomersDi
       ) : null}
 
       {/* Customer Directory Table */}
-      <div className="overflow-x-auto rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] dark:border-[#2E2C29] dark:bg-[#1A1918]">
-        <table className="min-w-full divide-y divide-[#DBD8D0] text-left text-sm dark:divide-[#2E2C29]">
-          <thead className="bg-[#F4F3EF] font-mono text-[11px] uppercase tracking-wider text-[#66625B] dark:bg-[#121110] dark:text-[#9C9890]">
-            <tr>
-              <th className="px-4 py-3 font-medium">Customer</th>
-              <th className="px-4 py-3 font-medium">Ref</th>
-              <th className="px-4 py-3 font-medium">Terms</th>
-              <th className="px-4 py-3 text-right font-medium">Open Invoices</th>
-              <th className="px-4 py-3 text-right font-medium">Open Balance</th>
-              <th className="px-4 py-3 text-right font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#DBD8D0] dark:divide-[#2E2C29]">
-            {customers.map((c) => {
-              const isSelected = selected?.id === c.id;
-              return (
-                <tr
-                  key={c.id}
-                  onClick={() => {
-                    setSelectedId(c.id);
-                    setShowInvoices(false);
-                  }}
-                  className={`cursor-pointer transition-colors hover:bg-[#F4F3EF]/60 dark:hover:bg-[#121110]/50 ${
-                    isSelected ? "bg-[#F4F3EF] dark:bg-[#121110]" : ""
-                  }`}
-                >
-                  <td className="max-w-[260px] break-words px-4 py-3 font-medium text-[#171614] dark:text-[#EDEBE6]">
-                    {c.name}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-[#66625B] dark:text-[#9C9890]">
-                    {c.externalRef ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-[#66625B] dark:text-[#9C9890]">
-                    {c.creditTermsDays} days
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#66625B] dark:text-[#9C9890]">
-                    {c.snapshot.openInvoiceCount}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[#171614] dark:text-[#EDEBE6]">
-                    {formatInrFromPaise(c.snapshot.totalOutstandingPaise)}
-                  </td>
-                  <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                    <div className="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedId(c.id);
-                          setShowInvoices(false);
-                        }}
-                        className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1 text-xs font-medium text-[#171614] hover:border-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:border-[#EDEBE6]"
-                      >
-                        Snapshot
-                      </button>
-                      <Link
-                        href={`/credit?customerId=${c.id}`}
-                        className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1 text-xs font-medium text-[#171614] hover:border-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:border-[#EDEBE6]"
-                      >
-                        Check credit
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter customers by name or reference..."
+            aria-label="Filter customers"
+            className="w-full max-w-sm rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] px-3 py-1.5 text-xs text-[#171614] placeholder:text-[#66625B] dark:border-[#2E2C29] dark:bg-[#1A1918] dark:text-[#EDEBE6] dark:placeholder:text-[#9C9890]"
+          />
+          <span className="font-mono text-[11px] text-[#66625B] dark:text-[#9C9890]">
+            {filteredCustomers.length} / {customers.length}
+          </span>
+        </div>
+
+        <div className="overflow-x-auto rounded-[4px] border border-[#DBD8D0] bg-[#FCFBF8] dark:border-[#2E2C29] dark:bg-[#1A1918]">
+          <table className="min-w-full divide-y divide-[#DBD8D0] text-left text-sm dark:divide-[#2E2C29]">
+            <thead className="bg-[#F4F3EF] font-mono text-[11px] uppercase tracking-wider text-[#66625B] dark:bg-[#121110] dark:text-[#9C9890]">
+              <tr>
+                <th className="px-4 py-3 font-medium">Customer</th>
+                <th className="px-4 py-3 font-medium">Ref</th>
+                <th className="px-4 py-3 font-medium">Terms</th>
+                <th className="px-4 py-3 text-right font-medium">Open Invoices</th>
+                <th className="px-4 py-3 text-right font-medium">Open Balance</th>
+                <th className="px-4 py-3 text-right font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#DBD8D0] dark:divide-[#2E2C29]">
+              {filteredCustomers.map((c) => {
+                const isSelected = selected?.id === c.id;
+                return (
+                  <tr
+                    key={c.id}
+                    onClick={() => {
+                      setSelectedId(c.id);
+                      setShowInvoices(false);
+                    }}
+                    className={`cursor-pointer transition-colors hover:bg-[#F4F3EF]/60 dark:hover:bg-[#121110]/50 ${
+                      isSelected ? "bg-[#F4F3EF] dark:bg-[#121110]" : ""
+                    }`}
+                  >
+                    <td className="max-w-[260px] break-words px-4 py-3 font-medium text-[#171614] dark:text-[#EDEBE6]">
+                      {c.name}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#66625B] dark:text-[#9C9890]">
+                      {c.externalRef ?? "—"}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#66625B] dark:text-[#9C9890]">
+                      {c.creditTermsDays} days
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#66625B] dark:text-[#9C9890]">
+                      {c.snapshot.openInvoiceCount}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[#171614] dark:text-[#EDEBE6]">
+                      {formatInrFromPaise(c.snapshot.totalOutstandingPaise)}
+                    </td>
+                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(c.id);
+                            setShowInvoices(false);
+                          }}
+                          className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1 text-xs font-medium text-[#171614] hover:border-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:border-[#EDEBE6]"
+                        >
+                          Snapshot
+                        </button>
+                        <Link
+                          href={`/credit?customerId=${c.id}`}
+                          className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1 text-xs font-medium text-[#171614] hover:border-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:border-[#EDEBE6]"
+                        >
+                          Check credit
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

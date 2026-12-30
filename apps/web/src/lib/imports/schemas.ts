@@ -1,5 +1,18 @@
-import { MAX_IMPORT_FILE_BYTES, type ImportEntityType } from "@dueflow/importer";
+import type { ImportEntityType } from "@dueflow/importer";
 import { z } from "zod";
+
+export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+
+const CANONICAL_FIELDS_BY_ENTITY: Readonly<Record<ImportEntityType, readonly string[]>> = {
+  customers: ["externalRef", "name", "email", "phone", "creditTermsDays"],
+  invoices: ["customerRefOrName", "invoiceNumber", "issueDate", "dueDate", "amount"],
+  payments: ["customerRefOrName", "paymentDate", "amount", "invoiceNumber", "reference", "notes"],
+  bills: ["externalRef", "vendorName", "dueDate", "amount"],
+};
+
+export function getCanonicalFieldsForEntity(entityType: ImportEntityType): readonly string[] {
+  return CANONICAL_FIELDS_BY_ENTITY[entityType];
+}
 
 export const IMPORT_ENTITY_TYPES = [
   "customers",

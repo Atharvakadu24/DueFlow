@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -168,12 +169,12 @@ export async function createServerOrgContextDataSource(): Promise<OrgContextData
   };
 }
 
-export async function getServerOrgContext(): Promise<OrgContextResolution> {
+export const getServerOrgContext = cache(async (): Promise<OrgContextResolution> => {
   const dataSource = await createServerOrgContextDataSource();
   const cookieStore = await cookies();
   const requestedOrgId = cookieStore.get(ACTIVE_ORG_COOKIE_NAME)?.value ?? null;
   return resolveOrgContext(dataSource, requestedOrgId);
-}
+});
 
 /**
  * Server-side guard for protected routes and server actions.

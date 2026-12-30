@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -41,6 +42,33 @@ const NAV_ITEMS = [
   { href: "/accuracy", label: "Accuracy", shortLabel: "Audit", icon: BarChart3 },
   { href: "/settings", label: "Settings", shortLabel: "Setup", icon: Settings },
 ] as const;
+
+function FormSubmitButton({
+  idleLabel,
+  pendingLabel,
+  className,
+  ariaLabel,
+  children,
+}: {
+  readonly idleLabel: string;
+  readonly pendingLabel: string;
+  readonly className: string;
+  readonly ariaLabel?: string;
+  readonly children?: ReactNode;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-label={ariaLabel}
+      className={`${className} disabled:opacity-50`}
+    >
+      {children}
+      <span>{pending ? pendingLabel : idleLabel}</span>
+    </button>
+  );
+}
 
 export function AppShell({
   activeOrg,
@@ -113,12 +141,11 @@ export function AppShell({
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="submit"
+                  <FormSubmitButton
+                    idleLabel="Go"
+                    pendingLabel="..."
                     className="rounded-[4px] border border-[#DBD8D0] px-2.5 py-1.5 text-xs font-medium text-[#171614] hover:bg-[#F4F3EF] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:bg-[#121110]"
-                  >
-                    Go
-                  </button>
+                  />
                 </div>
               </form>
             ) : (
@@ -140,14 +167,14 @@ export function AppShell({
                 {userEmail ?? "Account"}
               </p>
               <form action={signOutAction}>
-                <button
-                  type="submit"
-                  aria-label="Sign out"
+                <FormSubmitButton
+                  idleLabel="Sign out"
+                  pendingLabel="Signing out..."
+                  ariaLabel="Sign out"
                   className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[#DBD8D0] px-2.5 py-1.5 text-xs font-medium text-[#171614] hover:bg-[#F4F3EF] focus-visible:outline-2 focus-visible:outline-[#171614] dark:border-[#2E2C29] dark:text-[#EDEBE6] dark:hover:bg-[#121110] dark:focus-visible:outline-[#EDEBE6]"
                 >
                   <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Sign out</span>
-                </button>
+                </FormSubmitButton>
               </form>
             </div>
           </div>

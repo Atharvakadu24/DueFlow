@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { MAX_IMPORT_FILE_BYTES } from "@dueflow/importer";
 import { z } from "zod";
-import { importUuidSchema } from "@/lib/imports/schemas";
+import { importUuidSchema, MAX_IMPORT_FILE_BYTES } from "@/lib/imports/schemas";
 
 export const sha256HexSchema = z
   .string()

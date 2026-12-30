@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Play, Plus, Save, Trash2 } from "lucide-react";
 import {
   createScenarioAction,
@@ -45,7 +44,6 @@ export function ScenarioStudio({
   todayIso,
   canEdit,
 }: ScenarioStudioProps) {
-  const router = useRouter();
   const [scenarios, setScenarios] = useState<readonly ScenarioRecord[]>(initialScenarios);
   const [selectedId, setSelectedId] = useState<string | "new">(
     initialScenarios[0]?.id ?? (canEdit ? "new" : ""),
@@ -185,7 +183,6 @@ export function ScenarioStudio({
       setScenarios((prev) => [res.data, ...prev]);
       selectScenario(res.data);
       setNotice("Scenario saved. Run it to compare against the current baseline.");
-      router.refresh();
       return;
     }
 
@@ -203,7 +200,6 @@ export function ScenarioStudio({
     setScenarios((prev) => prev.map((s) => (s.id === res.data.id ? res.data : s)));
     selectScenario(res.data);
     setNotice("Scenario updated. Re-run to see updated impact.");
-    router.refresh();
   }
 
   async function handleRun() {
@@ -256,7 +252,6 @@ export function ScenarioStudio({
     } else {
       selectScenario("new");
     }
-    router.refresh();
   }
 
   const isStaleResult = activeResult !== null && activeResult.dataVersion !== currentDataVersion;

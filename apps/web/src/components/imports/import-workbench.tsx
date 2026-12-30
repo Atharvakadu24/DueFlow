@@ -1,11 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  getCanonicalFieldsForEntity,
-  type ImportEntityType,
-  type ImportPreviewResult,
-} from "@dueflow/importer";
+import type { ImportEntityType, ImportPreviewResult } from "@dueflow/importer";
 import {
   commitImportAction,
   createImportUploadAction,
@@ -13,7 +9,10 @@ import {
   type CommitImportResponse,
 } from "@/app/actions/imports";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { resolveNormalizedUploadContentType } from "@/lib/imports/schemas";
+import {
+  getCanonicalFieldsForEntity,
+  resolveNormalizedUploadContentType,
+} from "@/lib/imports/schemas";
 
 const ENTITY_OPTIONS: readonly { readonly value: ImportEntityType; readonly label: string }[] = [
   { value: "customers", label: "Customers" },
