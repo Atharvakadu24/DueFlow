@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { DarkRunwayChart } from "@/components/demo/dark-runway-chart";
 import type { DemoWorkerRequest, DemoWorkerResponse } from "@/lib/demo/forecast.worker";
 import { runSyntheticDemoScenario, type DemoSimulationOutput } from "@/lib/demo/synthetic-demo";
@@ -90,9 +91,10 @@ export function LandingClient({ initialData }: LandingClientProps) {
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link
             href="/"
-            className="font-display text-lg font-semibold tracking-tight text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
+            aria-label="Dueflow home"
+            className="inline-flex items-center text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
           >
-            Dueflow
+            <Logo variant="full" size={22} wordmarkClassName="text-lg" />
           </Link>
 
           <nav className="flex items-center gap-3" aria-label="Primary navigation">
@@ -499,7 +501,10 @@ export function LandingClient({ initialData }: LandingClientProps) {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#9C9890]">
-            <span>Dueflow · The Living Ledger</span>
+            <span className="inline-flex items-center gap-2 text-[#EDEBE6]">
+              <Logo variant="full" size={16} wordmarkClassName="text-xs font-medium" />
+              <span className="text-[#9C9890]">· The Living Ledger</span>
+            </span>
             <a
               href="https://github.com/Atharvakadu24/DueFlow"
               target="_blank"

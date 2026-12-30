@@ -1,0 +1,11 @@
+<svg viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg">
+  <rect width="280" height="280" rx="60" fill="#171614" />
+  <g transform="translate(28, 45)" color="#EDEBE6">
+    <rect width="29" height="190" fill="currentColor" />
+    <path
+      fill="currentColor"
+      d="M47 0H129C188 0 224 38 224 95S188 190 129 190H47V166C47 158 53 152 62 152H127C164 152 184 129 184 95S164 38 127 38H47Z"
+    />
+    <circle cx="116" cy="95" r="34" fill="#E8A317" />
+  </g>
+</svg>

@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { signOutAction, switchOrganisationAction } from "@/app/actions/auth";
+import { Logo } from "@/components/brand/logo";
 import { CommandMenu } from "@/components/shell/command-menu";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import type { OrganisationMembership } from "@/lib/auth/org-context";
@@ -88,9 +89,10 @@ export function AppShell({
             <div className="flex items-center justify-between border-b border-[#DBD8D0] px-2 pb-4 dark:border-[#2E2C29]">
               <Link
                 href="/dashboard"
-                className="font-display text-lg font-semibold tracking-tight text-[#171614] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] dark:text-[#EDEBE6] dark:focus-visible:outline-[#EDEBE6]"
+                aria-label="Dueflow home"
+                className="inline-flex items-center text-[#171614] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] dark:text-[#EDEBE6] dark:focus-visible:outline-[#EDEBE6]"
               >
-                Dueflow
+                <Logo variant="full" size={20} wordmarkClassName="text-lg" />
               </Link>
               <span className="rounded-[2px] border border-[#DBD8D0] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#66625B] dark:border-[#2E2C29] dark:text-[#9C9890]">
                 {activeOrg.role}
@@ -185,15 +187,24 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
         <header className="sticky top-0 z-30 border-b border-[#DBD8D0] bg-[#F4F3EF]/95 dark:border-[#2E2C29] dark:bg-[#121110]/95">
           <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold text-[#171614] dark:text-[#EDEBE6]">
-                {activeOrg.name}
-              </p>
-              {freshnessLabel ? (
-                <p className="truncate font-mono text-[11px] text-[#66625B] dark:text-[#9C9890]">
-                  {freshnessLabel}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Link
+                href="/dashboard"
+                aria-label="Dueflow home"
+                className="inline-flex shrink-0 items-center text-[#171614] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171614] lg:hidden dark:text-[#EDEBE6] dark:focus-visible:outline-[#EDEBE6]"
+              >
+                <Logo variant="mark" size={20} />
+              </Link>
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-semibold text-[#171614] dark:text-[#EDEBE6]">
+                  {activeOrg.name}
                 </p>
-              ) : null}
+                {freshnessLabel ? (
+                  <p className="truncate font-mono text-[11px] text-[#66625B] dark:text-[#9C9890]">
+                    {freshnessLabel}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             <div className="flex items-center gap-2">

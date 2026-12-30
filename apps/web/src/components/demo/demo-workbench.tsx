@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { DarkRunwayChart } from "@/components/demo/dark-runway-chart";
 import { buildDeterministicDraft, formatInrExact } from "@/lib/chase/drafting";
 import type { DemoWorkerRequest, DemoWorkerResponse } from "@/lib/demo/forecast.worker";
@@ -230,9 +231,10 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="font-display text-lg font-semibold tracking-tight text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
+              aria-label="Dueflow home"
+              className="inline-flex items-center text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
             >
-              Dueflow
+              <Logo variant="full" size={22} wordmarkClassName="text-lg" />
             </Link>
             <span className="rounded-[2px] border border-[#E8A317]/50 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#E8A317]">
               SYNTHETIC LEDGER DEMO
