@@ -6,6 +6,14 @@ import { DarkRunwayChart } from "@/components/demo/dark-runway-chart";
 import { buildDeterministicDraft, formatInrExact } from "@/lib/chase/drafting";
 import type { DemoWorkerRequest, DemoWorkerResponse } from "@/lib/demo/forecast.worker";
 import {
+  DEMO_DEBOUNCE_MS,
+  DEMO_DEFAULT_CONTROLS,
+  createDebouncedDispatcher,
+  normalizeDemoInteger,
+  parseDemoInrInputToPaise,
+  type DemoControlScenarioParams,
+} from "@/lib/demo/controls";
+import {
   runSyntheticDemoScenario,
   type DemoScenarioParams,
   type DemoSimulationOutput,
@@ -18,8 +26,12 @@ interface DemoWorkbenchProps {
 
 export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
   const [data, setData] = useState<DemoSimulationOutput>(initialData);
-  const [openingInr, setOpeningInr] = useState(Math.round(initialData.openingCashPaise / 100));
-  const [bufferInr, setBufferInr] = useState(Math.round(initialData.cashBufferPaise / 100));
+  const [openingInrInput, setOpeningInrInput] = useState(() =>
+    String(Math.round(initialData.openingCashPaise / 100)),
+  );
+  const [bufferInrInput, setBufferInrInput] = useState(() =>
+    String(Math.round(initialData.cashBufferPaise / 100)),
+  );
   const [extraDelayDays, setExtraDelayDays] = useState(initialData.biggestCustomerExtraDelayDays);
   const [chaseSuccessPct, setChaseSuccessPct] = useState(
     Math.round(initialData.chaseSuccessProbability * 100),
@@ -32,54 +44,184 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
     body: string;
   } | null>(null);
   const [isComputing, setIsComputing] = useState(false);
+  const [workerFallbackNotice, setWorkerFallbackNotice] = useState(false);
+  const [fallbackNoticeDismissed, setFallbackNoticeDismissed] = useState(false);
 
   const workerRef = useRef<Worker | null>(null);
+  const workerDisabledRef = useRef(false);
   const requestIdRef = useRef(0);
+  const lastParamsRef = useRef<DemoControlScenarioParams>({
+    openingCashPaise: initialData.openingCashPaise,
+    cashBufferPaise: initialData.cashBufferPaise,
+    biggestCustomerExtraDelayDays: initialData.biggestCustomerExtraDelayDays,
+    chaseSuccessProbability: initialData.chaseSuccessProbability,
+    chasePaymentDays: initialData.chasePaymentDays,
+    whatIfInvoiceId: null,
+  });
+  const dispatcherRef = useRef<ReturnType<
+    typeof createDebouncedDispatcher<DemoScenarioParams>
+  > | null>(null);
+  if (dispatcherRef.current === null) {
+    dispatcherRef.current = createDebouncedDispatcher<DemoScenarioParams>(DEMO_DEBOUNCE_MS);
+  }
+
+  function runSynchronously(nextParams: DemoScenarioParams, reqId: number) {
+    const output = runSyntheticDemoScenario(nextParams);
+    if (reqId === requestIdRef.current) {
+      setData(output);
+      setIsComputing(false);
+    }
+  }
 
   useEffect(() => {
+    const dispatcher = dispatcherRef.current;
     if (typeof Worker === "undefined") {
-      return;
+      workerDisabledRef.current = true;
+      setWorkerFallbackNotice(true);
+      return () => {
+        dispatcher?.cancel();
+      };
     }
-    const worker = new Worker(new URL("../../lib/demo/forecast.worker.ts", import.meta.url));
+
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("../../lib/demo/forecast.worker.ts", import.meta.url));
+    } catch {
+      workerDisabledRef.current = true;
+      workerRef.current = null;
+      setWorkerFallbackNotice(true);
+      return () => {
+        dispatcher?.cancel();
+      };
+    }
+
     worker.onmessage = (event: MessageEvent<DemoWorkerResponse>) => {
       if (event.data.requestId === requestIdRef.current) {
         setData(event.data.output);
         setIsComputing(false);
       }
     };
+
+    worker.onerror = () => {
+      workerDisabledRef.current = true;
+      worker.terminate();
+      if (workerRef.current === worker) {
+        workerRef.current = null;
+      }
+      setWorkerFallbackNotice(true);
+      const reqId = requestIdRef.current;
+      const output = runSyntheticDemoScenario(lastParamsRef.current);
+      if (reqId === requestIdRef.current) {
+        setData(output);
+        setIsComputing(false);
+      }
+    };
+
     workerRef.current = worker;
     return () => {
+      dispatcher?.cancel();
       worker.terminate();
-      workerRef.current = null;
+      if (workerRef.current === worker) {
+        workerRef.current = null;
+      }
     };
   }, []);
 
   function runScenario(nextParams: DemoScenarioParams) {
+    const normalized: DemoControlScenarioParams = {
+      openingCashPaise: Math.max(
+        0,
+        Math.round(nextParams.openingCashPaise ?? lastParamsRef.current.openingCashPaise),
+      ),
+      cashBufferPaise: Math.max(
+        0,
+        Math.round(nextParams.cashBufferPaise ?? lastParamsRef.current.cashBufferPaise),
+      ),
+      biggestCustomerExtraDelayDays: normalizeDemoInteger(
+        nextParams.biggestCustomerExtraDelayDays ??
+          lastParamsRef.current.biggestCustomerExtraDelayDays,
+        0,
+        45,
+      ),
+      chaseSuccessProbability: Math.min(
+        1,
+        Math.max(
+          0,
+          nextParams.chaseSuccessProbability ?? lastParamsRef.current.chaseSuccessProbability,
+        ),
+      ),
+      chasePaymentDays: normalizeDemoInteger(
+        nextParams.chasePaymentDays ?? lastParamsRef.current.chasePaymentDays,
+        1,
+        30,
+      ),
+      whatIfInvoiceId: nextParams.whatIfInvoiceId ?? null,
+    };
+    lastParamsRef.current = normalized;
+
     const reqId = ++requestIdRef.current;
     setIsComputing(true);
 
-    if (workerRef.current) {
-      const payload: DemoWorkerRequest = { requestId: reqId, params: nextParams };
-      workerRef.current.postMessage(payload);
-      return;
+    if (workerRef.current && !workerDisabledRef.current) {
+      try {
+        const payload: DemoWorkerRequest = { requestId: reqId, params: normalized };
+        workerRef.current.postMessage(payload);
+        return;
+      } catch {
+        workerDisabledRef.current = true;
+        workerRef.current.terminate();
+        workerRef.current = null;
+        setWorkerFallbackNotice(true);
+      }
     }
 
-    const output = runSyntheticDemoScenario(nextParams);
-    setData(output);
-    setIsComputing(false);
+    runSynchronously(normalized, reqId);
   }
 
-  function applyControls(overrides?: Partial<DemoScenarioParams>) {
-    runScenario({
-      openingCashPaise: Math.max(0, openingInr) * 100,
-      cashBufferPaise: Math.max(0, bufferInr) * 100,
+  function buildCurrentParams(overrides?: Partial<DemoScenarioParams>): DemoScenarioParams {
+    const parsedOpening = parseDemoInrInputToPaise(openingInrInput);
+    const parsedBuffer = parseDemoInrInputToPaise(bufferInrInput);
+    return {
+      openingCashPaise: parsedOpening ?? lastParamsRef.current.openingCashPaise,
+      cashBufferPaise: parsedBuffer ?? lastParamsRef.current.cashBufferPaise,
       biggestCustomerExtraDelayDays: extraDelayDays,
       chaseSuccessProbability: chaseSuccessPct / 100,
       chasePaymentDays: chaseDays,
       whatIfInvoiceId: whatIfId,
       ...overrides,
+    };
+  }
+
+  function applyControls(overrides?: Partial<DemoScenarioParams>) {
+    dispatcherRef.current?.cancel();
+    runScenario(buildCurrentParams(overrides));
+  }
+
+  function scheduleControls(overrides?: Partial<DemoScenarioParams>) {
+    const nextParams = buildCurrentParams(overrides);
+    dispatcherRef.current?.schedule(nextParams, (latestParams) => {
+      runScenario(latestParams);
     });
   }
+
+  function handleResetDefaults() {
+    dispatcherRef.current?.cancel();
+    setOpeningInrInput(DEMO_DEFAULT_CONTROLS.openingInrInput);
+    setBufferInrInput(DEMO_DEFAULT_CONTROLS.bufferInrInput);
+    setExtraDelayDays(DEMO_DEFAULT_CONTROLS.extraDelayDays);
+    setChaseSuccessPct(DEMO_DEFAULT_CONTROLS.chaseSuccessPct);
+    setChaseDays(DEMO_DEFAULT_CONTROLS.chaseDays);
+    setWhatIfId(DEMO_DEFAULT_CONTROLS.whatIfId);
+    runScenario(DEMO_DEFAULT_CONTROLS.params);
+  }
+
+  const isAtDefaults =
+    openingInrInput === DEMO_DEFAULT_CONTROLS.openingInrInput &&
+    bufferInrInput === DEMO_DEFAULT_CONTROLS.bufferInrInput &&
+    extraDelayDays === DEMO_DEFAULT_CONTROLS.extraDelayDays &&
+    chaseSuccessPct === DEMO_DEFAULT_CONTROLS.chaseSuccessPct &&
+    chaseDays === DEMO_DEFAULT_CONTROLS.chaseDays &&
+    whatIfId === DEMO_DEFAULT_CONTROLS.whatIfId;
 
   return (
     <div className="min-h-screen bg-[#121110] text-[#EDEBE6]">
@@ -172,12 +314,41 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
             <h1 className="font-display text-base font-semibold text-[#EDEBE6]">
               Interactive Assumptions
             </h1>
-            {isComputing ? (
-              <span className="font-mono text-xs text-[#E8A317]">
-                Recalculating in Web Worker...
-              </span>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-3">
+              {isComputing ? (
+                <span className="font-mono text-xs text-[#E8A317]">
+                  {workerFallbackNotice ? "Recalculating..." : "Recalculating in Web Worker..."}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                disabled={isAtDefaults}
+                className="rounded-[4px] border border-[#2E2C29] px-2.5 py-1 text-xs font-medium text-[#EDEBE6] transition-colors hover:border-[#9C9890] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
+              >
+                Reset defaults
+              </button>
+            </div>
           </div>
+
+          {workerFallbackNotice && !fallbackNoticeDismissed ? (
+            <div
+              role="status"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#E8A317]/40 bg-[#121110] px-3 py-2 text-xs text-[#9C9890]"
+            >
+              <span>
+                Background worker unavailable — running deterministic forecast on the main thread.
+              </span>
+              <button
+                type="button"
+                onClick={() => setFallbackNoticeDismissed(true)}
+                aria-label="Dismiss worker fallback notice"
+                className="rounded-[2px] border border-[#2E2C29] px-2 py-0.5 text-[11px] text-[#EDEBE6] hover:border-[#9C9890] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EDEBE6]"
+              >
+                Dismiss
+              </button>
+            </div>
+          ) : null}
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
@@ -189,11 +360,21 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                 type="number"
                 min={0}
                 step={10000}
-                value={openingInr}
+                value={openingInrInput}
                 onChange={(e) => {
-                  const v = Math.max(0, Number(e.target.value) || 0);
-                  setOpeningInr(v);
-                  applyControls({ openingCashPaise: v * 100 });
+                  const raw = e.target.value;
+                  setOpeningInrInput(raw);
+                  const parsedPaise = parseDemoInrInputToPaise(raw);
+                  if (parsedPaise !== null) {
+                    scheduleControls({ openingCashPaise: parsedPaise });
+                  }
+                }}
+                onBlur={() => {
+                  if (parseDemoInrInputToPaise(openingInrInput) === null) {
+                    setOpeningInrInput(
+                      String(Math.round(lastParamsRef.current.openingCashPaise / 100)),
+                    );
+                  }
                 }}
                 className="mt-1 w-full rounded-[4px] border border-[#2E2C29] bg-[#121110] px-3 py-1.5 font-mono text-sm text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
               />
@@ -208,11 +389,21 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                 type="number"
                 min={0}
                 step={10000}
-                value={bufferInr}
+                value={bufferInrInput}
                 onChange={(e) => {
-                  const v = Math.max(0, Number(e.target.value) || 0);
-                  setBufferInr(v);
-                  applyControls({ cashBufferPaise: v * 100 });
+                  const raw = e.target.value;
+                  setBufferInrInput(raw);
+                  const parsedPaise = parseDemoInrInputToPaise(raw);
+                  if (parsedPaise !== null) {
+                    scheduleControls({ cashBufferPaise: parsedPaise });
+                  }
+                }}
+                onBlur={() => {
+                  if (parseDemoInrInputToPaise(bufferInrInput) === null) {
+                    setBufferInrInput(
+                      String(Math.round(lastParamsRef.current.cashBufferPaise / 100)),
+                    );
+                  }
                 }}
                 className="mt-1 w-full rounded-[4px] border border-[#2E2C29] bg-[#121110] px-3 py-1.5 font-mono text-sm text-[#EDEBE6] focus-visible:outline-2 focus-visible:outline-[#E8A317]"
               />
@@ -229,12 +420,16 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                 max={45}
                 value={extraDelayDays}
                 onChange={(e) => {
-                  const v = Number(e.target.value);
+                  const v = normalizeDemoInteger(Number(e.target.value), 0, 45);
                   setExtraDelayDays(v);
-                  applyControls({ biggestCustomerExtraDelayDays: v });
+                  scheduleControls({ biggestCustomerExtraDelayDays: v });
                 }}
                 className="mt-2.5 w-full accent-[#E8A317]"
               />
+              <p className="mt-1 break-words text-[11px] leading-snug text-[#9C9890]">
+                {data.biggestCustomer.customerName} (
+                {formatInrFromPaise(data.biggestCustomer.totalOutstandingPaise)} open)
+              </p>
             </div>
 
             <div>
@@ -249,9 +444,9 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                 step={5}
                 value={chaseSuccessPct}
                 onChange={(e) => {
-                  const v = Number(e.target.value);
+                  const v = normalizeDemoInteger(Number(e.target.value), 0, 100);
                   setChaseSuccessPct(v);
-                  applyControls({ chaseSuccessProbability: v / 100 });
+                  scheduleControls({ chaseSuccessProbability: v / 100 });
                 }}
                 className="mt-2.5 w-full accent-[#E8A317]"
               />
@@ -268,9 +463,9 @@ export function DemoWorkbench({ initialData }: DemoWorkbenchProps) {
                 max={30}
                 value={chaseDays}
                 onChange={(e) => {
-                  const v = Number(e.target.value);
+                  const v = normalizeDemoInteger(Number(e.target.value), 1, 30);
                   setChaseDays(v);
-                  applyControls({ chasePaymentDays: v });
+                  scheduleControls({ chasePaymentDays: v });
                 }}
                 className="mt-2.5 w-full accent-[#E8A317]"
               />
