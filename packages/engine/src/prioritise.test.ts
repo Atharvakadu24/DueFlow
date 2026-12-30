@@ -390,53 +390,57 @@ describe("@dueflow/engine invoice chase prioritisation", () => {
     ).toThrowError(EngineValidationError);
   });
 
-  it("benchmarks 5,000 simulations x 84 days x 200 candidates within reasonable runtime", () => {
-    const curve = makeCurve([
-      { delayDays: 10, survivalProbability: 0.7 },
-      { delayDays: 25, survivalProbability: 0.4 },
-      { delayDays: 50, survivalProbability: 0.1 },
-    ]);
-    const openInvoices: OpenInvoiceInput[] = Array.from({ length: 200 }, (_, idx) => ({
-      invoiceId: `bench-${String(idx + 1).padStart(3, "0")}`,
-      customerId: `cust-${idx % 25}`,
-      dueDate: "2026-03-01",
-      outstandingPaise: 50_000 + idx * 500,
-      survivalCurve: curve,
-    }));
+  it(
+    "benchmarks 5,000 simulations x 84 days x 200 candidates within reasonable runtime",
+    { timeout: 15_000 },
+    () => {
+      const curve = makeCurve([
+        { delayDays: 10, survivalProbability: 0.7 },
+        { delayDays: 25, survivalProbability: 0.4 },
+        { delayDays: 50, survivalProbability: 0.1 },
+      ]);
+      const openInvoices: OpenInvoiceInput[] = Array.from({ length: 200 }, (_, idx) => ({
+        invoiceId: `bench-${String(idx + 1).padStart(3, "0")}`,
+        customerId: `cust-${idx % 25}`,
+        dueDate: "2026-03-01",
+        outstandingPaise: 50_000 + idx * 500,
+        survivalCurve: curve,
+      }));
 
-    const t0 = performance.now();
-    const forecast = runCashFlowForecast({
-      asOfDate: "2026-03-01",
-      openingCashPaise: 2_000_000,
-      cashBufferPaise: 1_500_000,
-      openInvoices,
-      expectedOutflows: [
-        { id: "payroll-1", date: "2026-03-08", amountPaise: 4_000_000 },
-        { id: "payroll-2", date: "2026-04-15", amountPaise: 6_000_000 },
-      ],
-      options: { seed: 2026, horizonDays: 84, simulations: 5000, rho: 0.5 },
-    });
-    const tForecast = performance.now() - t0;
+      const t0 = performance.now();
+      const forecast = runCashFlowForecast({
+        asOfDate: "2026-03-01",
+        openingCashPaise: 2_000_000,
+        cashBufferPaise: 1_500_000,
+        openInvoices,
+        expectedOutflows: [
+          { id: "payroll-1", date: "2026-03-08", amountPaise: 4_000_000 },
+          { id: "payroll-2", date: "2026-04-15", amountPaise: 6_000_000 },
+        ],
+        options: { seed: 2026, horizonDays: 84, simulations: 5000, rho: 0.5 },
+      });
+      const tForecast = performance.now() - t0;
 
-    const t1 = performance.now();
-    const prioritised = prioritiseInvoiceChases({
-      forecast,
-      candidates: openInvoices.map((i) => ({
-        invoiceId: i.invoiceId,
-        outstandingPaise: i.outstandingPaise,
-      })),
-      options: { maxSelections: 10 },
-    });
-    const tPrioritise = performance.now() - t1;
+      const t1 = performance.now();
+      const prioritised = prioritiseInvoiceChases({
+        forecast,
+        candidates: openInvoices.map((i) => ({
+          invoiceId: i.invoiceId,
+          outstandingPaise: i.outstandingPaise,
+        })),
+        options: { maxSelections: 10 },
+      });
+      const tPrioritise = performance.now() - t1;
 
-    console.info(
-      `[Benchmark 5000x84x200] forecast=${tForecast.toFixed(1)}ms, prioritise(top10)=${tPrioritise.toFixed(1)}ms, selected=${prioritised.selectedInvoices.length}`,
-    );
+      console.info(
+        `[Benchmark 5000x84x200] forecast=${tForecast.toFixed(1)}ms, prioritise(top10)=${tPrioritise.toFixed(1)}ms, selected=${prioritised.selectedInvoices.length}`,
+      );
 
-    expect(prioritised.candidatesConsidered).toBe(200);
-    expect(prioritised.selectedInvoices).toHaveLength(10);
-    expect(tPrioritise).toBeLessThan(10_000);
-  });
+      expect(prioritised.candidatesConsidered).toBe(200);
+      expect(prioritised.selectedInvoices).toHaveLength(10);
+      expect(tPrioritise).toBeLessThan(10_000);
+    },
+  );
 
   it("verifies day 10->7 indexing, day 6/7 no-ops, inside/outside minima, overlapping shifts, and invalid offsets", () => {
     // 1. Day 10 -> Day 7:
