@@ -5,6 +5,7 @@ import type { CreditEvaluationResult } from "@/lib/credit/engine";
 import { evaluateCreditSchema } from "@/lib/credit/schemas";
 import { evaluateOrgCreditDecision } from "@/lib/credit/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { mapDatabaseError } from "@/lib/supabase/errors";
 import type { ActionResult } from "./imports";
 
 export interface EvaluateCreditResponse {
@@ -51,9 +52,9 @@ export async function evaluateCreditAction(input: {
     if (error instanceof OrgAuthorizationError) {
       return { ok: false, error: error.message };
     }
-    if (error instanceof Error) {
-      return { ok: false, error: error.message };
-    }
-    return { ok: false, error: "Unable to evaluate credit decision" };
+    return {
+      ok: false,
+      error: mapDatabaseError(error, "credit.evaluate", "Unable to evaluate credit decision"),
+    };
   }
 }

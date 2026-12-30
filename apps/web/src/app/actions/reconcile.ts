@@ -30,6 +30,7 @@ import {
   type BankTransactionRecord,
 } from "@/lib/reconcile/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { mapDatabaseError } from "@/lib/supabase/errors";
 import type { ActionResult } from "./imports";
 
 export interface CreatedBankStatementUpload {
@@ -65,17 +66,14 @@ export interface ConfirmBankReconciliationResponse {
   readonly matchedInvoiceIds: readonly string[];
 }
 
-function formatError(error: unknown, fallback: string): string {
+function formatError(error: unknown, context: string, fallback: string): string {
   if (error instanceof OrgAuthorizationError) {
     return error.message;
   }
   if (error instanceof ImporterError) {
     return error.message;
   }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return fallback;
+  return mapDatabaseError(error, context, fallback);
 }
 
 export async function createBankStatementUploadAction(input: {
@@ -112,7 +110,14 @@ export async function createBankStatementUploadAction(input: {
       .maybeSingle();
 
     if (dupCheckError) {
-      return { ok: false, error: `Failed to check duplicate statements: ${dupCheckError.message}` };
+      return {
+        ok: false,
+        error: mapDatabaseError(
+          dupCheckError,
+          "reconcile.checkDuplicateStatement",
+          "Failed to check duplicate statements.",
+        ),
+      };
     }
 
     if (existingStmt) {
@@ -136,7 +141,7 @@ export async function createBankStatementUploadAction(input: {
     if (signError || !signedUpload) {
       return {
         ok: false,
-        error: signError?.message ?? "Failed to generate signed upload URL",
+        error: "Failed to generate signed upload URL",
       };
     }
 
@@ -150,7 +155,14 @@ export async function createBankStatementUploadAction(input: {
       },
     };
   } catch (error) {
-    return { ok: false, error: formatError(error, "Unable to initialize bank statement upload") };
+    return {
+      ok: false,
+      error: formatError(
+        error,
+        "reconcile.createUpload",
+        "Unable to initialize bank statement upload",
+      ),
+    };
   }
 }
 
@@ -189,7 +201,7 @@ export async function previewBankStatementAction(input: {
     if (downloadError || !fileBlob) {
       return {
         ok: false,
-        error: downloadError?.message ?? "Unable to download uploaded bank statement",
+        error: "Unable to download uploaded bank statement",
       };
     }
 
@@ -219,7 +231,10 @@ export async function previewBankStatementAction(input: {
       },
     };
   } catch (error) {
-    return { ok: false, error: formatError(error, "Unable to preview bank statement") };
+    return {
+      ok: false,
+      error: formatError(error, "reconcile.preview", "Unable to preview bank statement"),
+    };
   }
 }
 
@@ -259,7 +274,7 @@ export async function stageBankStatementAction(input: {
     if (downloadError || !fileBlob) {
       return {
         ok: false,
-        error: downloadError?.message ?? "Unable to download uploaded bank statement",
+        error: "Unable to download uploaded bank statement",
       };
     }
 
@@ -307,7 +322,11 @@ export async function stageBankStatementAction(input: {
     if (rpcError || !rpcResult) {
       return {
         ok: false,
-        error: rpcError?.message ?? "Failed to stage bank statement",
+        error: mapDatabaseError(
+          rpcError,
+          "reconcile.stageStatement",
+          "Failed to stage bank statement",
+        ),
       };
     }
 
@@ -323,7 +342,10 @@ export async function stageBankStatementAction(input: {
       },
     };
   } catch (error) {
-    return { ok: false, error: formatError(error, "Unable to stage bank statement") };
+    return {
+      ok: false,
+      error: formatError(error, "reconcile.stageStatement", "Unable to stage bank statement"),
+    };
   }
 }
 
@@ -336,7 +358,10 @@ export async function listBankStatementsAction(): Promise<
     const statements = await listBankStatements(supabase, orgContext.activeOrg.orgId);
     return { ok: true, data: statements };
   } catch (error) {
-    return { ok: false, error: formatError(error, "Unable to load bank statements") };
+    return {
+      ok: false,
+      error: formatError(error, "reconcile.listStatements", "Unable to load bank statements"),
+    };
   }
 }
 
@@ -363,7 +388,10 @@ export async function listBankTransactionsAction(input?: {
     );
     return { ok: true, data: transactions };
   } catch (error) {
-    return { ok: false, error: formatError(error, "Unable to load bank transactions") };
+    return {
+      ok: false,
+      error: formatError(error, "reconcile.listTransactions", "Unable to load bank transactions"),
+    };
   }
 }
 
@@ -404,7 +432,11 @@ export async function confirmBankReconciliationAction(input: {
     if (rpcError || !rpcResult) {
       return {
         ok: false,
-        error: rpcError?.message ?? "Failed to confirm bank reconciliation",
+        error: mapDatabaseError(
+          rpcError,
+          "reconcile.confirm",
+          "Failed to confirm bank reconciliation",
+        ),
       };
     }
 
@@ -429,6 +461,9 @@ export async function confirmBankReconciliationAction(input: {
       },
     };
   } catch (error) {
-    return { ok: false, error: formatError(error, "Unable to confirm bank reconciliation") };
+    return {
+      ok: false,
+      error: formatError(error, "reconcile.confirm", "Unable to confirm bank reconciliation"),
+    };
   }
 }

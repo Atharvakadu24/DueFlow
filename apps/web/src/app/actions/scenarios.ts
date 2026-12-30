@@ -15,16 +15,14 @@ import {
   type StoredScenarioResult,
 } from "@/lib/scenarios/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { mapDatabaseError } from "@/lib/supabase/errors";
 import type { ActionResult } from "./imports";
 
-function formatActionError(error: unknown, fallback: string): string {
+function formatActionError(error: unknown, context: string, fallback: string): string {
   if (error instanceof OrgAuthorizationError) {
     return error.message;
   }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return fallback;
+  return mapDatabaseError(error, context, fallback);
 }
 
 async function verifyOrgReferences(
@@ -118,12 +116,18 @@ export async function createScenarioAction(input: {
       .single();
 
     if (error || !data) {
-      return { ok: false, error: error?.message ?? "Failed to create scenario" };
+      return {
+        ok: false,
+        error: mapDatabaseError(error, "scenarios.create", "Failed to create scenario"),
+      };
     }
 
     return { ok: true, data: mapScenarioRow(data as Record<string, unknown>) };
   } catch (error) {
-    return { ok: false, error: formatActionError(error, "Unable to create scenario") };
+    return {
+      ok: false,
+      error: formatActionError(error, "scenarios.create", "Unable to create scenario"),
+    };
   }
 }
 
@@ -169,12 +173,18 @@ export async function updateScenarioAction(input: {
       .single();
 
     if (error || !data) {
-      return { ok: false, error: error?.message ?? "Failed to update scenario" };
+      return {
+        ok: false,
+        error: mapDatabaseError(error, "scenarios.update", "Failed to update scenario"),
+      };
     }
 
     return { ok: true, data: mapScenarioRow(data as Record<string, unknown>) };
   } catch (error) {
-    return { ok: false, error: formatActionError(error, "Unable to update scenario") };
+    return {
+      ok: false,
+      error: formatActionError(error, "scenarios.update", "Unable to update scenario"),
+    };
   }
 }
 
@@ -199,12 +209,18 @@ export async function deleteScenarioAction(input: {
       .eq("id", parsed.data.scenarioId);
 
     if (error) {
-      return { ok: false, error: error.message };
+      return {
+        ok: false,
+        error: mapDatabaseError(error, "scenarios.delete", "Failed to delete scenario"),
+      };
     }
 
     return { ok: true, data: { deletedId: parsed.data.scenarioId } };
   } catch (error) {
-    return { ok: false, error: formatActionError(error, "Unable to delete scenario") };
+    return {
+      ok: false,
+      error: formatActionError(error, "scenarios.delete", "Unable to delete scenario"),
+    };
   }
 }
 
@@ -281,6 +297,9 @@ export async function runScenarioAction(input: {
 
     return { ok: true, data: storedResult };
   } catch (error) {
-    return { ok: false, error: formatActionError(error, "Unable to run scenario") };
+    return {
+      ok: false,
+      error: formatActionError(error, "scenarios.run", "Unable to run scenario"),
+    };
   }
 }

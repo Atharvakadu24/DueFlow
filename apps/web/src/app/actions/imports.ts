@@ -15,6 +15,7 @@ import {
   previewImportSchema,
 } from "@/lib/imports/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { mapDatabaseError } from "@/lib/supabase/errors";
 
 export type ActionResult<T> =
   { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: string };
@@ -281,7 +282,9 @@ export async function commitImportAction(input: {
   if (error || !data || typeof data !== "object") {
     return {
       ok: false,
-      error: error?.message ? `Import commit failed: ${error.message}` : "Import commit failed.",
+      error: mapDatabaseError(error, "imports.commit", "Import commit failed.", {
+        duplicateMessage: "This import batch has already been committed with that idempotency key.",
+      }),
     };
   }
 
