@@ -101,10 +101,10 @@ jobs:
               ;;
           esac
           case "$SUPABASE_PROD_DB_URL" in
-            *@*.pooler.supabase.com:5432/postgres)
+            *@aws-0-eu-west-1.pooler.supabase.com:5432/postgres)
               ;;
             *)
-              echo "::error::SUPABASE_PROD_DB_URL must use a .pooler.supabase.com host, port 5432, and database postgres."
+              echo "::error::SUPABASE_PROD_DB_URL must use host aws-0-eu-west-1.pooler.supabase.com, port 5432, and database postgres."
               exit 1
               ;;
           esac
