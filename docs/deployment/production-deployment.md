@@ -1,91 +1,106 @@
 # Dueflow — Production Deployment Guide
 
-This guide covers deploying Dueflow (`apps/web`) to **Vercel** and provisioning a dedicated **Supabase** production project. It distinguishes automated repository checks from manual dashboard configuration.
+This guide covers deploying Dueflow (`apps/web`) to **Vercel**, configuring **Dueflow-Production** on **Supabase**, and running controlled database migrations via **GitHub Actions**.
 
 > [!IMPORTANT]
-> **Unverified Dashboard Settings**: Production Vercel and Supabase projects have not been provisioned or verified yet. Treat every dashboard setting below as **requiring manual confirmation** before go-live.
+> **Status**: Repository workflows and documentation are prepared, but **Vercel is not yet connected/deployed**, **production secrets/variables are not yet configured**, and **production migrations have not yet been applied**. Treat every manual step below as pending until verified in the respective dashboards.
 
 ---
 
-## 1. Environment Separation (Dev vs. Production)
+## 1. Architecture & Environment Separation
 
-- **Development (`Dueflow-Dev`)**: Used for local development and CI pgTAP tests (`supabase-db-tests.yml`).
-- **Production**: Must use a **completely separate Supabase project** and separate Vercel **Production** environment variables.
-- Never point `.env.local` or Preview deployments at the production database.
-- Never run `supabase-db-tests.yml` (pgTAP) against production.
+- **Application Hosting**: Next.js App Router (`apps/web`) hosted on **Vercel**.
+- **Database, Auth & Storage**: **Supabase** (PostgreSQL with RLS, Supabase Auth, and private `imports` Storage bucket).
+- **Controlled Migrations**: **GitHub Actions** (`workflow_dispatch` only — never automatic on push).
 
----
+| Environment     | Supabase Project     | Project Ref            | Migration Workflow                                                                                       | DB Tests Workflow                                                                                     |
+| --------------- | -------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Development** | `Dueflow-Dev`        | `yceddvravxaehewvcxft` | [`.github/workflows/supabase-migrations.yml`](../../.github/workflows/supabase-migrations.yml)           | [`.github/workflows/supabase-db-tests.yml`](../../.github/workflows/supabase-db-tests.yml) (dev-only) |
+| **Production**  | `Dueflow-Production` | `tulyzrxxxmwwdcsbleer` | [`.github/workflows/supabase-migrations-prod.yml`](../../.github/workflows/supabase-migrations-prod.yml) | None (never run pgTAP against production)                                                             |
 
-## 2. Supabase Production Setup (Manual Dashboard + Migration CLI)
-
-### 2.1 Project Creation & Region Selection
-
-1. Create a new Supabase project dedicated to production in the Supabase Dashboard.
-2. **Region selection**: Choose a region close to your primary users and Vercel serverless region (for example, **Mumbai `ap-south-1`** for Indian SMBs, or match your Vercel function region to minimize database round-trip latency).
-
-### 2.2 Database Migrations & Ordering
-
-Migrations in `supabase/migrations/` are strictly forward-only and must be applied in timestamp order (`202612250001_core_schema.sql` through `202612290004_scenarios.sql`):
-
-1. **Automated (GitHub Actions)**: Create a protected `production` GitHub Environment (with required reviewers) and configure production secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`, and `SUPABASE_PROJECT_REF` variable) before running a production migration workflow.
-2. **Manual verification after applying**:
-   - Confirm every file in `supabase/migrations/*.sql` has its version prefix recorded in `supabase_migrations.schema_migrations`.
-   - Confirm RLS is enabled on all `public` business tables and `anon` has no table grants.
-
-### 2.3 Private Storage Bucket
-
-Migration `202612260001_import_commit.sql` and `202612260002_import_hardening.sql` create and configure the `imports` bucket:
-
-- **Verify in Supabase Dashboard → Storage**:
-  - Bucket `imports` exists and is **Private** (`public = false`).
-  - File size limit is `5242880` bytes (5 MB).
-  - Allowed MIME types include `text/csv`, `application/csv`, `text/plain`, `application/vnd.ms-excel`, and `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
-
-### 2.4 Authentication & Email Configuration (Manual)
-
-In **Supabase Dashboard → Authentication**:
-
-1. **URL Configuration**:
-   - **Site URL**: `https://<your-production-domain>`
-   - **Redirect URLs**: Add `https://<your-production-domain>/auth/callback` (and Preview wildcard URLs only if using a non-production Supabase project for previews).
-2. **Email & Sign-up**:
-   - Enable **Confirm email** for production sign-ups.
-   - Configure a **Custom SMTP** provider (e.g., Resend, Postmark, or SES) so auth emails do not hit Supabase's built-in rate limits.
+> [!CAUTION]
+> **Never replace repository-level development secrets** (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`) with production credentials. Production credentials belong exclusively in the GitHub `production` Environment under `SUPABASE_PROD_*` names.
 
 ---
 
-## 3. Vercel Configuration (Manual Dashboard)
+## 2. GitHub `production` Environment & Migration Workflow (Manual Setup)
 
-### 3.1 Project & Build Settings
+### 2.1 Configure the `production` Environment
+
+In **GitHub → Repository Settings → Environments**:
+
+1. Create an environment named **`production`**.
+2. Enable **Required reviewers** (and optionally restrict deployment branches to `main`).
+3. Add **Environment secrets** (scoped strictly to `production`):
+   - `SUPABASE_PROD_ACCESS_TOKEN`: Supabase personal/CI access token for `supabase link`.
+   - `SUPABASE_PROD_DB_PASSWORD`: Database password for `Dueflow-Production`.
+   - `SUPABASE_PROD_DB_URL`: Session Pooler URI (IPv4, port `5432`) for `tulyzrxxxmwwdcsbleer`, using username `postgres.tulyzrxxxmwwdcsbleer`, `.pooler.supabase.com:5432/postgres`, and URL-encoded password characters (encode `@` as `%40`).
+4. Optional **Environment variable**:
+   - `SUPABASE_PROD_PROJECT_REF`: `tulyzrxxxmwwdcsbleer` (the workflow also hardcodes and verifies `tulyzrxxxmwwdcsbleer` directly).
+
+### 2.2 Run Production Migrations
+
+Use **Actions → Supabase Production Migrations** ([`.github/workflows/supabase-migrations-prod.yml`](../../.github/workflows/supabase-migrations-prod.yml)):
+
+1. **Run `dry-run` first** (`operation = dry-run`, default): Links `tulyzrxxxmwwdcsbleer`, lists remote migration status, and executes `supabase db push --dry-run` without modifying the database.
+2. **Review the migration plan** in the workflow output (`202612250001` through `202612290004`).
+3. **Run `apply`** (`operation = apply`, `confirm_apply = APPLY`, branch `main`) only after explicit reviewer approval in the `production` Environment.
+4. **Verify remote history**: Confirm the post-apply `Verify applied production migrations` step passes (every `supabase/migrations/*.sql` version recorded in `supabase_migrations.schema_migrations`).
+
+---
+
+## 3. Supabase Production Dashboard Setup (Manual)
+
+For **`Dueflow-Production` (`tulyzrxxxmwwdcsbleer`)**:
+
+- **Region**: Confirm the project region matches or sits close to your Vercel serverless region and primary users (for example, `ap-south-1` Mumbai).
+- **Private Storage Bucket**: After applying migrations, verify in **Storage** that bucket `imports` is **Private** (`public = false`) with a `5242880`-byte (5 MB) limit and CSV/XLSX MIME allowlist.
+- **Authentication → URL Configuration**:
+  - Set **Site URL** to `https://<your-production-domain>`.
+  - Add `https://<your-production-domain>/auth/callback` to **Redirect URLs**.
+- **Authentication → Email & SMTP**:
+  - Enable **Confirm email** for production sign-ups.
+  - Configure a **Custom SMTP** provider so auth emails do not hit built-in rate limits.
+- **Database → Backups**: Confirm daily backups and/or Point-in-Time Recovery (PITR) per [`docs/operations/backup-and-recovery.md`](../operations/backup-and-recovery.md).
+
+---
+
+## 4. Vercel Production Configuration (Manual)
+
+In **Vercel → Project Settings**:
 
 - **Framework Preset**: Next.js
 - **Root Directory**: `apps/web`
 - **Node.js Version**: `24.x` (matches `.nvmrc` and `package.json` `engines`)
-- **Install Command**: `pnpm install --frozen-lockfile` (run from monorepo root if Vercel detects workspace root automatically; verify in Vercel Build Logs)
-- **Build Command**: `pnpm --filter @dueflow/web build` (or `pnpm build` from root)
-- **Output Directory**: `.next` (Next.js default)
+- **Install Command**: `pnpm install --frozen-lockfile`
+- **Build Command**: `pnpm --filter @dueflow/web build`
+- **Output Directory**: `.next`
 
-### 3.2 Environment Variables
+### Required & Optional Environment Variables
 
-Configure these in **Vercel Project → Settings → Environment Variables** (never commit `.env*` files):
-
-| Variable                               | Scope                                   | Client-Exposed?      | Purpose                                                                        |
-| -------------------------------------- | --------------------------------------- | -------------------- | ------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Production (separate value for Preview) | Yes                  | Production Supabase project URL                                                |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Production (separate value for Preview) | Yes                  | Production Supabase publishable/anon key                                       |
-| `OPENAI_API_KEY`                       | Production (optional)                   | **No (Server-only)** | AI collection draft generation; falls back to deterministic templates if unset |
-| `OPENAI_MODEL`                         | Production (optional)                   | **No (Server-only)** | Defaults to `gpt-4o-mini` when `OPENAI_API_KEY` is set                         |
+| Variable                               | Scope                                     | Client-Exposed?      | Purpose                                                                        |
+| -------------------------------------- | ----------------------------------------- | -------------------- | ------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Production (separate dev URL for Preview) | Yes                  | `Dueflow-Production` project URL                                               |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Production (separate dev key for Preview) | Yes                  | `Dueflow-Production` publishable/anon key                                      |
+| `OPENAI_API_KEY`                       | Production (optional)                     | **No (Server-only)** | AI collection draft generation; falls back to deterministic templates if unset |
+| `OPENAI_MODEL`                         | Production (optional)                     | **No (Server-only)** | Defaults to `gpt-4o-mini` when `OPENAI_API_KEY` is set                         |
 
 > [!CAUTION]
-> Never prefix `SUPABASE_SECRET_KEY` or `OPENAI_API_KEY` with `NEXT_PUBLIC_`. Dueflow's Next.js app does not require `SUPABASE_SECRET_KEY` at runtime.
+> **Never expose privileged credentials with `NEXT_PUBLIC_*`**: Database passwords, `SUPABASE_SECRET_KEY`, service-role keys, `SUPABASE_PROD_DB_URL`, and `OPENAI_API_KEY` must never be placed in `NEXT_PUBLIC_*` variables or committed to Git.
 
-### 3.3 Preview vs. Production Separation
+- **Preview vs. Production**: Point **Preview** deployments to `Dueflow-Dev` (`yceddvravxaehewvcxft`), never to `Dueflow-Production`.
+- **Domain & HTTPS**: Bind your custom domain in **Vercel → Domains** and verify automatic TLS/HTTPS.
 
-- Assign **Production** environment variables strictly to the `Production` target (`main` branch).
-- Assign **Preview** environment variables to `Dueflow-Dev` (or a dedicated staging project) so PR previews never read or mutate production data.
+---
 
-### 3.4 Domain & HTTPS
+## 5. Deployment Verification & Forward-Only Rollback Guidance
 
-1. Add your custom domain in **Vercel → Settings → Domains**.
-2. Verify DNS records (`A` / `CNAME`) and confirm Vercel provisions TLS/HTTPS automatically.
-3. Confirm HTTP requests redirect to HTTPS and that `Strict-Transport-Security` and `Content-Security-Policy` headers from `apps/web/next.config.ts` are present in production responses.
+### Post-Deploy Verification
+
+1. Confirm `https://<your-production-domain>/` and `/demo` load over HTTPS with `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff`.
+2. Confirm `/login`, `/signup`, `/onboarding`, and `/dashboard` authenticate against `Dueflow-Production` (`tulyzrxxxmwwdcsbleer`) and isolate tenant data via RLS.
+
+### Rollback Guidance
+
+- **Application**: Roll back bad UI/server releases instantly via **Vercel → Deployments → Instant Rollback**.
+- **Database**: Dueflow migrations are **strictly forward-only**. Do **not** manually drop tables, edit already-applied migration files, or restore production data in-place without a recovery plan. Fix schema/function defects with a new forward-only migration tested on `Dueflow-Dev` first, or follow the isolated recovery procedure in [`docs/operations/backup-and-recovery.md`](../operations/backup-and-recovery.md).

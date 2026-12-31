@@ -2,46 +2,50 @@
 
 Forward-only PostgreSQL migrations and pgTAP tests for Dueflow's multi-tenant schema.
 
+## Environments & Workflows
+
+| Project              | Ref                    | Purpose                | Migration Workflow                                                                                    | DB Test Workflow                                                                                   |
+| -------------------- | ---------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Dueflow-Dev`        | `yceddvravxaehewvcxft` | Development & pgTAP CI | [`.github/workflows/supabase-migrations.yml`](../.github/workflows/supabase-migrations.yml)           | [`.github/workflows/supabase-db-tests.yml`](../.github/workflows/supabase-db-tests.yml) (dev-only) |
+| `Dueflow-Production` | `tulyzrxxxmwwdcsbleer` | Production             | [`.github/workflows/supabase-migrations-prod.yml`](../.github/workflows/supabase-migrations-prod.yml) | None (never run pgTAP on production)                                                               |
+
 ## Structure
 
 - `config.toml`: Supabase CLI v3 project configuration (`project_id = "dueflow"`, PostgreSQL 17).
-- `migrations/202612250001_core_schema.sql`: Core 18-table schema, integer-paise checks, composite FKs, indexes, and optimistic concurrency triggers.
-- `migrations/202612250002_integrity_and_views.sql`: Over-allocation/adjustment triggers, last-owner protection, and `security_invoker` `invoice_balances` view.
-- `migrations/202612250003_rls_policies.sql`: Role helpers (`current_user_org_role`, `is_org_member`) and RLS policies for all 18 tables.
-- `migrations/202612250004_audit_hardening.sql`: Invoice/payment update integrity triggers, `FOR UPDATE` last-owner locking, atomic `create_organisation` RPC, invitation constraints, and restricted `audit_log` inserts.
-- `migrations/202612250005_table_grants.sql`: Least-privilege SQL table and view grants for `authenticated` aligned with RLS policies.
-- `migrations/202612260001_import_commit.sql`: Private `imports` Storage bucket and org-scoped policies, `organisations.data_version`, `payment_allocations.is_estimated`, `bills.external_ref`, `import_batches` extensions, and atomic `public.commit_import_batch` RPC.
-- `migrations/202612260002_import_hardening.sql`: `import_batches.file_size_bytes`, `customers.import_batch_id` provenance, expanded CSV/XLSX Storage MIME types, atomic `public.stage_import_preview` RPC, and hardened `commit_import_batch` (explicit-invoice checks, payment ref deduplication, and strict idempotency).
-- `tests/01_schema_and_rls.test.sql`: pgTAP tests for schema, composite FKs, allocations, updates, last-owner protection, onboarding RPC, and RLS.
-- `tests/02_import_commit.test.sql`: pgTAP tests for `commit_import_batch` role checks, manual-edit protection, `data_version` increments, idempotency, estimated FIFO allocations, and atomic rollback.
+- `migrations/`: Forward-only timestamped SQL migrations (`YYYYMMDDHHMM_description.sql`), applied in strict filename order (`202612250001_core_schema.sql` through `202612290004_scenarios.sql`).
+- `tests/`: Transactional pgTAP test suites (`01_schema_and_rls.test.sql` through `05_scenarios.test.sql`) for `Dueflow-Dev` and local Docker testing only.
 
 ## Onboarding RPC
 
 Authenticated users create new organisations via `public.create_organisation(p_name text, p_slug text)`, which atomically inserts the `organisations` row and the caller's `'owner'` `memberships` row using `auth.uid()`.
 
-## Supabase Cloud Migrations (GitHub Actions)
+## Development Cloud Migrations & Tests (`Dueflow-Dev`)
 
-Migrations are applied to the development Supabase Cloud project (`yceddvravxaehewvcxft`) via the manual `.github/workflows/supabase-migrations.yml` workflow (`workflow_dispatch` only — never automatic on push):
+- **Migrations** ([`.github/workflows/supabase-migrations.yml`](../.github/workflows/supabase-migrations.yml), `workflow_dispatch` only):
+  - Uses repository secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL` (Session Pooler, IPv4, port `5432`) and optional repo variable `SUPABASE_PROJECT_REF` (`yceddvravxaehewvcxft`).
+  - `dry-run` (default) previews changes; `apply` requires `main` and `confirm_apply = APPLY`, followed by `schema_migrations` verification.
+- **pgTAP Database Tests** ([`.github/workflows/supabase-db-tests.yml`](../.github/workflows/supabase-db-tests.yml), **development-only**):
+  - Requires `pgtap` enabled on `Dueflow-Dev` and `confirm_dev_test = RUN_DEV_TESTS` on `main`. Runs `01`–`05` inside rollback transactions.
 
-- **Required GitHub Secrets**:
-  - `SUPABASE_ACCESS_TOKEN`: Personal/CI access token for `supabase link`.
-  - `SUPABASE_DB_PASSWORD`: Database password for `supabase link`.
-  - `SUPABASE_DB_URL`: Supabase **Shared Pooler (Session mode, IPv4, port 5432)** PostgreSQL connection URI (`postgresql://postgres.yceddvravxaehewvcxft:<url-encoded-password>@<region>.pooler.supabase.com:5432/postgres`). Used because GitHub-hosted runners are IPv4-only while direct Supabase DB hosts default to IPv6.
-- **Optional Repository Variable**:
-  - `SUPABASE_PROJECT_REF`: Defaults to `yceddvravxaehewvcxft` and is verified against that exact project ref before any remote CLI command runs.
-- **Operations**:
-  - `dry-run` (default): Links the remote project, lists remote migration status (`supabase migration list --remote="$SUPABASE_DB_URL"`), and previews migrations (`supabase db push --dry-run --remote="$SUPABASE_DB_URL"`).
-  - `apply`: Restricted to `main` with `confirm_apply = APPLY`; runs `supabase db push --yes --remote="$SUPABASE_DB_URL"`.
+## Production Cloud Migrations (`Dueflow-Production`)
 
-## Running pgTAP Database Tests
+- **Migrations** ([`.github/workflows/supabase-migrations-prod.yml`](../.github/workflows/supabase-migrations-prod.yml), `workflow_dispatch` only):
+  - Requires the GitHub **`production` Environment** (with reviewer approval) and environment-scoped secrets:
+    - `SUPABASE_PROD_ACCESS_TOKEN`
+    - `SUPABASE_PROD_DB_PASSWORD`
+    - `SUPABASE_PROD_DB_URL` (Session Pooler, port `5432`, username `postgres.tulyzrxxxmwwdcsbleer`)
+  - Optional environment variable: `SUPABASE_PROD_PROJECT_REF` (`tulyzrxxxmwwdcsbleer`).
+  - Always run `operation = dry-run` before `operation = apply` (`confirm_apply = APPLY` on `main`). See [`docs/deployment/production-deployment.md`](../docs/deployment/production-deployment.md) for full deployment steps.
 
-`tests/01_schema_and_rls.test.sql` runs inside a `begin; ... rollback;` transaction using synthetic test records only.
+## Adding Future Migrations Safely
 
-- **Via GitHub Actions (recommended on Windows without Docker)**:
-  - Enable the `pgtap` extension in Supabase Dashboard → **Database → Extensions**.
-  - Run the manual `.github/workflows/supabase-db-tests.yml` workflow (`workflow_dispatch` on `main`, `confirm_dev_test = RUN_DEV_TESTS`), which executes `psql` over `SUPABASE_DB_URL` (Session Pooler, IPv4, port 5432) with no database reset.
+1. Create a new forward-only file in `supabase/migrations/` using the next timestamp (`YYYYMMDDHHMM_description.sql`); never edit already-applied migrations.
+2. Add or update pgTAP assertions in `supabase/tests/` if schema, RLS, grants, or RPCs change.
+3. Run `supabase-migrations.yml` (`dry-run`, then `apply`) and `supabase-db-tests.yml` against `Dueflow-Dev` (`yceddvravxaehewvcxft`) first.
+4. Once verified on dev, run `supabase-migrations-prod.yml` (`dry-run`, then `apply` with `production` Environment approval) on `Dueflow-Production` (`tulyzrxxxmwwdcsbleer`).
+5. **Security rule**: Never commit `.env` files, credentials, real financial data, or production connection strings.
 
-- **Via local Supabase CLI (requires Docker)**:
+## Local pgTAP Testing (Requires Docker)
 
 ```bash
 supabase start
