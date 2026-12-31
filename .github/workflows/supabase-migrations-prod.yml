@@ -1,0 +1,178 @@
+name: Supabase Production Migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Migration action to run against the Dueflow production Supabase project"
+        required: true
+        type: choice
+        default: "dry-run"
+        options:
+          - dry-run
+          - apply
+      confirm_apply:
+        description: 'Type "APPLY" to confirm applying migrations to PRODUCTION (required only when operation is apply)'
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migrations-prod
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate inputs and production target project
+        shell: bash
+        env:
+          OPERATION: ${{ inputs.operation }}
+          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
+          CONFIGURED_PROJECT_REF: ${{ vars.SUPABASE_PROD_PROJECT_REF }}
+        run: |
+          EXPECTED_PROJECT_REF="tulyzrxxxmwwdcsbleer"
+          TARGET_PROJECT_REF="${CONFIGURED_PROJECT_REF:-$EXPECTED_PROJECT_REF}"
+
+          if [ "$TARGET_PROJECT_REF" != "$EXPECTED_PROJECT_REF" ]; then
+            echo "::error::Refusing to run against unexpected project ref: $TARGET_PROJECT_REF"
+            exit 1
+          fi
+
+          if [ "$OPERATION" = "apply" ] && [ "$CONFIRM_APPLY" != "APPLY" ]; then
+            echo "::error::Apply operation requires confirm_apply to be exactly APPLY."
+            exit 1
+          fi
+
+          if [ "$OPERATION" = "apply" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Production apply operation is only permitted from refs/heads/main (got $GITHUB_REF)."
+            exit 1
+          fi
+
+          echo "TARGET_PROJECT_REF=$TARGET_PROJECT_REF" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v3
+
+      - name: Verify required production secrets
+        shell: bash
+        env:
+          SUPABASE_PROD_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_PROD_DB_PASSWORD: ${{ secrets.SUPABASE_PROD_DB_PASSWORD }}
+          SUPABASE_PROD_DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_PROD_ACCESS_TOKEN" ]; then
+            echo "::error::Missing SUPABASE_PROD_ACCESS_TOKEN secret in the production environment."
+            exit 1
+          fi
+          if [ -z "$SUPABASE_PROD_DB_PASSWORD" ]; then
+            echo "::error::Missing SUPABASE_PROD_DB_PASSWORD secret in the production environment."
+            exit 1
+          fi
+          if [ -z "$SUPABASE_PROD_DB_URL" ]; then
+            echo "::error::Missing SUPABASE_PROD_DB_URL secret in the production environment (Session Pooler URI, port 5432)."
+            exit 1
+          fi
+          case "$SUPABASE_PROD_DB_URL" in
+            "postgres://postgres.${TARGET_PROJECT_REF}:"* | "postgresql://postgres.${TARGET_PROJECT_REF}:"*) ;;
+            *)
+              echo "::error::SUPABASE_PROD_DB_URL must use the expected production project-specific pooler username."
+              exit 1
+              ;;
+          esac
+          case "$SUPABASE_PROD_DB_URL" in
+            *@*@*)
+              echo "::error::SUPABASE_PROD_DB_URL contains an unencoded '@' in credentials. URL-encode '@' as %40."
+              exit 1
+              ;;
+          esac
+          case "$SUPABASE_PROD_DB_URL" in
+            *@*.pooler.supabase.com:5432/postgres)
+              ;;
+            *)
+              echo "::error::SUPABASE_PROD_DB_URL must use a .pooler.supabase.com host, port 5432, and database postgres."
+              exit 1
+              ;;
+          esac
+
+      - name: Link remote production Supabase project
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_PROD_DB_PASSWORD }}
+        run: |
+          supabase link --project-ref "$TARGET_PROJECT_REF"
+
+      - name: List remote production migration status
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+        run: |
+          supabase migration list --remote="$SUPABASE_DB_URL"
+
+      - name: Dry-run remote production migrations
+        if: inputs.operation == 'dry-run'
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+        run: |
+          supabase db push --dry-run --remote="$SUPABASE_DB_URL"
+          echo "::notice::Dry-run only: no migrations were applied to the remote production database."
+
+      - name: Verify PostgreSQL client availability
+        if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            echo "::error::psql client is required for post-apply migration verification but was not found on PATH."
+            exit 1
+          fi
+          psql --version
+
+      - name: Apply remote production migrations
+        if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+        run: |
+          supabase db push --yes --remote="$SUPABASE_DB_URL"
+
+      - name: Verify applied production migrations
+        if: inputs.operation == 'apply' && inputs.confirm_apply == 'APPLY' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+        run: |
+          supabase migration list --remote="$SUPABASE_DB_URL"
+          RECORDED_VERSIONS="$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select version from supabase_migrations.schema_migrations;")"
+          MISSING=0
+          for file in supabase/migrations/*.sql; do
+            base="$(basename "$file")"
+            version="${base%%_*}"
+            if ! printf '%s\n' "$RECORDED_VERSIONS" | grep -qxF "$version"; then
+              echo "::error::Migration $version ($base) is not recorded in supabase_migrations.schema_migrations."
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Verified all local migrations are recorded in production supabase_migrations.schema_migrations."
